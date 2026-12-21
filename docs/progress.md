@@ -112,6 +112,36 @@ Ninja 1.13.2, Python 3.13.16, bash 5.3.15, BusyBox 1.38.0, wgpu-native 29.0.1.1,
 SDL2 2.32.10, DXC 1.9.2609. Built `build/tools/eerecomp.exe` and `vurecomp.exe`.
 For later commands: `tools/portable/shell.cmd` puts these tools on PATH.
 
+### Port run (2026-12-21): built
+
+The ISO was **copied** (not linked) to `tools/ps2-native-recomp/games/fantavision/disc.iso`
+first, SHA-256 checked equal, because `port.sh` on Windows hard-links the source ISO,
+which would make `romiso/` writable through the toolkit. Original's hash unchanged.
+
+Run from Git Bash in the toolkit folder with `tools/portable` tools first on PATH
+(otherwise `port.sh` finds the Microsoft Store `python3` stub):
+
+```bash
+bash scripts/port.sh fantavision games/fantavision/disc.iso --native-only
+```
+
+Exit 0. Log: `work/logs/port-2026-12-21.log`. Built
+`build/native-fantavision/ps2run.exe` (35 MB).
+
+- Exploring: 1 round, 3,600 frames, **0 new entry points** (no missed code found).
+- 51 VU programs (48 from the boot ELF).
+- 3,443 pictures in 3,600 refreshes; the MPEG decoder (IPU) was used; 1 memory card read.
+- Screenshots (`games/fantavision/shots`): Sony "Presents" intro (frame 300), title
+  screen with fireworks (900), "PRESS START BUTTON" (1800), attract-mode ranking
+  screens over the 3D city (2700, 3600). Graphics look correct in all of them.
+- Not reached by the automatic presses: menus and gameplay. Needs a human test.
+
+Run command (from the toolkit folder):
+
+```
+build/native-fantavision/ps2run --disc games/fantavision/disc.iso --window --game-dir games/fantavision --memcard games/fantavision/fantavision.ps2
+```
+
 Alternative (not used): the DBZ pinned pack is also llvm-mingw UCRT (20260616, clang 22.1.8) with
 CMake 3.31.12, Ninja and Python 3.12. Putting it on PATH would skip most downloads, but
 it is not the setup the toolkit's author tests.
