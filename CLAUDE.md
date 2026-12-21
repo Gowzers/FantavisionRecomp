@@ -31,7 +31,9 @@ specific fix or feature needs, and record them in `docs/addresses.md`.
 ## Environment
 
 - Root and git repo: `P:\fantavision`, a normal Windows folder.
-- The last recomp's Windows build used MSYS2 MINGW64; check for it (`C:\msys64`).
+- The last recomp's Windows build used MSYS2 MINGW64. It is at `P:\msys64` (not
+  `C:\msys64`) and is not on the Windows PATH. See `docs/progress.md` for the
+  full tool inventory.
 - Work in Windows, not WSL: the target is a Windows program, and WSL is slow on
   Windows drives. Git Bash runs the `.sh` scripts (`P:\` is `/p/` there).
 

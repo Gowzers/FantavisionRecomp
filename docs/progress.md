@@ -60,3 +60,47 @@ Root of the disc: `DATA/`, `MODULES/`, `SCUS_971.05`, `SYSTEM.CNF`.
 Read with a read-only ISO9660 parser; the ISO was not mounted or changed.
 
 Not yet checked against a known-good dump list (Redump).
+
+## Milestone 2: First boot (in progress)
+
+### Toolkit
+
+- ps2-native-recomp, cloned 2026-12-21 into `tools/ps2-native-recomp`.
+- Commit `265be956a342a7da756eff627d2e4d972e4cf1ad` (2026-12-20, "README: Forbidden
+  Siren (Europe) in the game table (#290), 91 games").
+- Fantavision is not in its README or docs, so it is untested there.
+
+What changed since CLAUDE.md was written:
+
+- **License is now GPL-3.0-or-later** (since its v0.1.0), because it includes PCSX2's
+  graphics code (`pcsx2-gs/`). Older versions stay MIT. Anything we ship that contains
+  or changes its code must be GPL, with source.
+- 91 games work so far (35 with no changes), up from 35.
+- It now has an app (`Start.cmd`) for players: pick disc, Build, Play, and *Choose extras*
+  for PCSX2 widescreen patches. The command line (`setup.sh`, `port.sh`) still exists.
+- Windows builds need clang (llvm-mingw UCRT). GCC can't build it. Visual Studio is not used.
+- Rumble: the runtime already passes the game's rumble to SDL controllers
+  (`host/window.cpp`, `rumble()`). `PS2_PAD_LOG=1` logs every rumble request. Useful for
+  milestone 7.
+
+### What `setup.sh --native-only` would do on this PC
+
+From reading `scripts/setup.sh` and `scripts/portable.ps1` (not run yet). Git Bash has no
+cmake, ninja, real python or clang on its PATH, so it would download, each SHA-256 checked,
+into `tools/ps2-native-recomp/tools/portable/` (nothing system-wide):
+
+| Tool | Version | Size |
+|---|---|---|
+| llvm-mingw UCRT (clang) | 20260908 | 191 MB |
+| CMake | 4.4.4 | 54 MB |
+| Ninja | 1.13.2 | 0.3 MB |
+| Python (embeddable) | 3.13.16 | 11 MB |
+| MinGit | 2.56.0.2 | 40 MB |
+| BusyBox | | 0.7 MB |
+
+Then into `third_party/`: wgpu-native, SDL2 and Microsoft's DXC shader compiler. Then
+it builds the recompiler (`eerecomp`, `vurecomp`) in `build/tools`.
+
+Alternative: the DBZ pinned pack is also llvm-mingw UCRT (20260616, clang 22.1.8) with
+CMake 3.31.12, Ninja and Python 3.12. Putting it on PATH would skip most downloads, but
+it is not the setup the toolkit's author tests.
