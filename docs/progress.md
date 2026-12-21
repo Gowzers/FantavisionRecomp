@@ -61,7 +61,7 @@ Read with a read-only ISO9660 parser; the ISO was not mounted or changed.
 
 Not yet checked against a known-good dump list (Redump).
 
-## Milestone 2: First boot (in progress)
+## Milestone 2: First boot (done 2026-12-21)
 
 ### Toolkit
 
@@ -141,6 +141,27 @@ Run command (from the toolkit folder):
 ```
 build/native-fantavision/ps2run --disc games/fantavision/disc.iso --window --game-dir games/fantavision --memcard games/fantavision/fantavision.ps2
 ```
+
+### Owner's play test (2026-12-21): passed
+
+Two runs with `scripts/play-dev.cmd`, 8BitDo controller (generic SDL) in port 1.
+Logs: `work/logs/play-2026-12-21_1554.log` (about 8 min), `play-2026-12-21_1602.log`.
+
+Owner's report: intro and title show; music and sound work; picked a mode and played;
+speed looks right; no glitches or missing graphics seen. Saved to the memory card,
+loaded it back, closed the game, started again: the save was still there.
+
+From the logs:
+
+- Run 1: 29,430 frames. New card formatted, 3,496 page writes. Run 2 read it back.
+- No game code had to be translated while playing: the build had all of it.
+- Pace: 29,189 pictures in 29,430 refreshes. 14 gaps of 4+ refreshes (brief hitches).
+- Sound ran dry twice in 8 minutes (about 0.05 s of silence in total): the game fell
+  briefly below full speed. Not noticed by the owner. Watch for it in milestone 3.
+- Memory card file: `tools/ps2-native-recomp/games/fantavision/fantavision.ps2`
+  (in `tools/`, so never committed; back it up before deleting the toolkit folder).
+
+**Decision point: passed.** It reaches gameplay. Go on to milestone 3.
 
 Alternative (not used): the DBZ pinned pack is also llvm-mingw UCRT (20260616, clang 22.1.8) with
 CMake 3.31.12, Ninja and Python 3.12. Putting it on PATH would skip most downloads, but
