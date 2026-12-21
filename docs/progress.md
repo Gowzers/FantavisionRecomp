@@ -101,6 +101,17 @@ into `tools/ps2-native-recomp/tools/portable/` (nothing system-wide):
 Then into `third_party/`: wgpu-native, SDL2 and Microsoft's DXC shader compiler. Then
 it builds the recompiler (`eerecomp`, `vurecomp`) in `build/tools`.
 
-Alternative: the DBZ pinned pack is also llvm-mingw UCRT (20260616, clang 22.1.8) with
+### Setup run (2026-12-21): worked
+
+`bash scripts/setup.sh --native-only` from Git Bash, exit 0. Log:
+`work/logs/setup-2026-12-21.log`. 283.5 MB downloaded, every checksum OK.
+975 MB on disk in `tools/portable`.
+
+Installed in the toolkit folder: clang 23.1.1 (llvm-mingw 20260908 UCRT), CMake 4.4.4,
+Ninja 1.13.2, Python 3.13.16, bash 5.3.15, BusyBox 1.38.0, wgpu-native 29.0.1.1,
+SDL2 2.32.10, DXC 1.9.2609. Built `build/tools/eerecomp.exe` and `vurecomp.exe`.
+For later commands: `tools/portable/shell.cmd` puts these tools on PATH.
+
+Alternative (not used): the DBZ pinned pack is also llvm-mingw UCRT (20260616, clang 22.1.8) with
 CMake 3.31.12, Ninja and Python 3.12. Putting it on PATH would skip most downloads, but
 it is not the setup the toolkit's author tests.
