@@ -1,0 +1,73 @@
+From 5e47c8d30d2f1a90bd4a140493171df2d4c20ad6 Mon Sep 17 00:00:00 2001
+From: Gowzers <44707625+Gowzers@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 20:12:22 -0600
+Subject: [PATCH] keys.ini written before the first start: keep every setting
+ line, not only the renderer
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ host/keymap.cpp | 15 +++++++++++++++
+ host/keymap.hpp |  3 +++
+ host/window.cpp |  4 ++--
+ 3 files changed, 20 insertions(+), 2 deletions(-)
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index 66469cd..4b1fd7a 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -157,6 +157,21 @@ std::string with_line(const std::string &file_text, const std::string &name, con
+ 
+ }  // namespace
+ 
++std::string with_lines_of(const std::string &file_text, const std::string &from) {
++    std::string out = file_text;
++    std::size_t pos = 0;
++    while (pos < from.size()) {
++        std::size_t end = from.find('\n', pos);
++        if (end == std::string::npos) end = from.size();
++        const std::string t = trim(from.substr(pos, end - pos));
++        pos = end + 1;
++        const std::size_t eq = t.find('=');
++        if (t.empty() || t[0] == '#' || t[0] == ';' || eq == std::string::npos || squash(t.substr(0, eq)).empty()) continue;
++        out = with_line(out, squash(t.substr(0, eq)), t);
++    }
++    return out;
++}
++
+ std::string with_look(const std::string &file_text, int look) { return with_line(file_text, "look", std::string("look = ") + look_word(look)); }
+ 
+ std::string with_scale(const std::string &file_text, int scale) { return with_line(file_text, "scale", "scale = " + std::to_string(scale)); }
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index b08af23..c376bab 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -57,6 +57,9 @@ std::string with_scale(const std::string &file_text, int scale);
+ // How a keys.ini starts that the Windows app wrote before the game's first start: it holds nothing but the renderer (app/app.ps1 has the same words).
+ inline constexpr const char *kAppMark = "# written by the app before the first start";
+ std::string with_renderer(const std::string &file_text, int renderer);
++// file_text with every setting line of `from` (name = value, not a comment) put in: each replaces the line of the same name, or
++// is added at the end. For a keys.ini that a launcher wrote before the first start (kAppMark): its choices go into the full file.
++std::string with_lines_of(const std::string &file_text, const std::string &from);
+ const char *renderer_word(int renderer);  // "classic", "pcsx2"
+ // the same for the 'sharp_2d' line (the quick menu's 2D art filter, used when the game starts the next time)
+ std::string with_sharp_2d(const std::string &file_text, int sharp);
+diff --git a/host/window.cpp b/host/window.cpp
+index 7e7356f..c873b6c 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -536,10 +536,10 @@ void load_keys() {
+     keymap::Config config = keymap::defaults();
+     std::vector<std::string> problems;
+     if (have) keymap::parse(text, config, problems);
+-    // The app may write its choice of the renderer before the game's first start: then the file becomes the full one with that choice.
++    // The app (or a launcher) may write its choices before the game's first start: then the file becomes the full one with them.
+     if (have && text.starts_with(keymap::kAppMark)) {
+         if (std::FILE *out = ps2::os::open(g_keys_path, "w")) {
+-            const std::string full = keymap::with_renderer(keymap::default_file_text(), config.renderer == 1);
++            const std::string full = keymap::with_lines_of(keymap::default_file_text(), text);
+             std::fwrite(full.data(), 1, full.size(), out);
+             std::fclose(out);
+         }
+-- 
+2.54.0.windows.1
+

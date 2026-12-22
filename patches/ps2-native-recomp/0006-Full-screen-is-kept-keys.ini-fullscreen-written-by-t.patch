@@ -1,0 +1,101 @@
+From fb7c087ca1d881f9d3802acf07eb549c347406f8 Mon Sep 17 00:00:00 2001
+From: Gowzers <44707625+Gowzers@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 20:11:01 -0600
+Subject: [PATCH] Full screen is kept: keys.ini 'fullscreen', written by the
+ menu and F11
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ host/keymap.cpp | 13 ++++++++++++-
+ host/keymap.hpp |  3 +++
+ host/window.cpp |  8 ++++++++
+ 3 files changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index e382015..66469cd 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -174,6 +174,8 @@ std::string with_sharp_2d(const std::string &file_text, int sharp) { return with
+ 
+ std::string with_rumble(const std::string &file_text, bool on) { return with_line(file_text, "rumble", std::string("rumble = ") + (on ? "on" : "off")); }
+ 
++std::string with_fullscreen(const std::string &file_text, bool on) { return with_line(file_text, "fullscreen", std::string("fullscreen = ") + (on ? "on" : "off")); }
++
+ std::string with_keyboard_player(const std::string &file_text, int player) {
+     return with_line(file_text, "keyboard_player", "keyboard_player = " + std::to_string(player == 2 ? 2 : 1));
+ }
+@@ -319,6 +321,13 @@ void parse(const std::string &text, Config &config, std::vector<std::string> &pr
+             else bad("widescreen is on or off, ignored");
+             continue;
+         }
++        if (name == "fullscreen") {
++            const std::string v = squash(value);
++            if (v == "on" || v == "1" || v == "yes") config.fullscreen = 1;
++            else if (v == "off" || v == "0" || v == "no") config.fullscreen = 0;
++            else bad("fullscreen is on or off, ignored");
++            continue;
++        }
+         if (name == "rumble") {
+             const std::string v = squash(value);
+             if (v == "on" || v == "1" || v == "yes") config.rumble = 1;
+@@ -450,7 +459,9 @@ std::string default_file_text() {
+         "# PS2_KEYBOARD_PLAYER (1 or 2), when it is set, wins over this line.\n"
+         "# keyboard_player = 1\n"
+         "\n# Rumble: on sends the game's own rumble to the controllers, off keeps them still. The quick menu (Esc) switches it.\n"
+-        "# rumble = on\n";
++        "# rumble = on\n"
++        "\n# Full screen: on starts the game full screen, off in a window. The quick menu (Esc) and F11 switch it and write this line.\n"
++        "# fullscreen = on\n";
+     return t;
+ }
+ 
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index 8d44e4e..b08af23 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -40,6 +40,7 @@ struct Config {
+     std::string pace;          // the picture pace ('30', '60', 'off', ...; ps2/pace.hpp) used at the next start, "" when the file has no 'pace' line
+     int widescreen = -1;       // the quick menu's widescreen switch: 1 on (16:9), 0 off (4:3), -1 when the file has no 'widescreen' line
+     int keyboard_player = 1;   // which player the keyboard and mouse drive: 1 or 2 (PS2_KEYBOARD_PLAYER, when it is set, wins)
++    int fullscreen = -1;       // full screen at the start: 1 on, 0 a window, -1 when the file has no 'fullscreen' line (then --window / --fullscreen decide)
+     int rumble = 1;            // the controllers' rumble: 1 on (the game's own rumble goes to the controllers), 0 off
+ };
+ 
+@@ -66,6 +67,8 @@ std::string with_widescreen(const std::string &file_text, bool on);
+ std::string with_keyboard_player(const std::string &file_text, int player);
+ // the same for the 'rumble' line (on / off; the quick menu writes it when it switches)
+ std::string with_rumble(const std::string &file_text, bool on);
++// the same for the 'fullscreen' line (on / off; the quick menu and F11 write it when they switch)
++std::string with_fullscreen(const std::string &file_text, bool on);
+ 
+ const char *action_name(int action);  // the word used in keys.ini
+ 
+diff --git a/host/window.cpp b/host/window.cpp
+index 7c8c31e..7e7356f 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -931,6 +931,9 @@ void cycle_look(int step = 1) {
+ void toggle_fullscreen() {
+     const bool full = SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN;
+     SDL_SetWindowFullscreen(g_window, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
++    // kept for the next start (keys.ini 'fullscreen'), like the other choices of the menu
++    g_keys.fullscreen = full ? 0 : 1;
++    rewrite_keys_file([full](const std::string &t) { return keymap::with_fullscreen(t, !full); }, "full screen setting");
+ }
+ 
+ void window_pixels(int &w, int &h) {
+@@ -2069,6 +2072,11 @@ bool open_window(bool fullscreen) {
+         if (!g_look_forced) std::fprintf(stderr, "[video] PS2_LOOK=%s is not crisp, crisp_edges, soft, soft_edges, sharp, sharp_edges or 0 to 5, ignored\n", word.c_str());
+     }
+     load_keys();
++    // Full screen: the 'fullscreen' line of keys.ini (the quick menu and F11 write it) wins over --window / --fullscreen.
++    if (g_keys.fullscreen >= 0) {
++        fullscreen = g_keys.fullscreen != 0;
++        std::fprintf(stderr, "[video] %s from %s\n", fullscreen ? "full screen" : "a window", g_keys_path.c_str());
++    }
+     // Widescreen: the 'widescreen' line of keys.ini (the quick menu writes it) wins over --widescreen, so the player's last choice stays.
+     if (g_keys.widescreen >= 0 && ps2::g_options.widescreen_built) {
+         std::fprintf(stderr, "[video] widescreen = %s in %s is ignored: this game's 16:9 patch is built in\n", g_keys.widescreen ? "on" : "off", g_keys_path.c_str());
+-- 
+2.54.0.windows.1
+
