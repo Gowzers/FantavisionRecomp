@@ -655,3 +655,7 @@ estimate; the prepare step downloaded the 6 tools (each checksum ok), set up and
 2 m 44 s (21:25:11 to 21:27:55). Play started the game, the owner saved to the card;
 Check Again: "Everything checks out". **Passed.**
 Zip: `dist/FantavisionRecomp-v0.1.0-Windows-x64.zip`, 4.7 MB, manifest at the top.
+
+Clean-account test (owner, 2026-12-21): a new local standard Windows user without the
+dev tools: `FantavisionRecomp-v0.1.0-Windows-x64.zip` extracted, `Fantavision.exe` run,
+the ISO added, the game built, played, and a save made. **Passed.**
