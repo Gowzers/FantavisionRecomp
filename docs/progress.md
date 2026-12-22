@@ -387,3 +387,15 @@ launcher's widescreen setting.
 Second build `fantavision-wide` (game folder `games/fantavision-wide`, its own copy of the
 memory card and keys.ini), so the 4:3 build stays for comparison. Log:
 `work/logs/port-wide-2026-12-21.log`.
+
+### Widescreen build (2026-12-21): built
+
+`port.sh fantavision-wide ... --pnach work/pnach/SCUS-97105_40372109.pnach --pnach-section
+"Widescreen 16:9"`: exit 0, "applied [Widescreen 16:9], meant for a 16:9 screen", 1 explore
+round, 0 new entry points. Start it with `scripts/play-wide.cmd`.
+
+Screenshots (game pixels, before the 16:9 stretch) compared with the 4:3 build at the same
+frames: the 3D city shows more (buildings narrower, as intended), while the 2D text,
+ranking lists, frame and logo are drawn at the same pixels. Shown at 16:9 the 3D is right
+and **the 2D is stretched 4/3 wide**. Needs fixing for the milestone, unless the owner
+accepts it.
