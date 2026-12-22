@@ -249,3 +249,9 @@ Notes:
 - **The game sends rumble commands itself** (milestone 7's first question): 218 rumble
   commands in the log, 183 to port 1 and 35 to port 2, so each goes to the right player.
   The toolkit already forwards them to SDL (`host/window.cpp`, `rumble()`).
+- When a controller was disconnected mid-match, the game did not react (no pause, no
+  message); it carried on, and the controller worked again once reconnected. Not checked
+  whether the PS2 original behaves the same. A pause on disconnect could be added later
+  as a quality-of-life change.
+- Rumble not yet felt by the owner (not watched for during the test). Confirm in a later
+  test.
