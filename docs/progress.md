@@ -255,3 +255,23 @@ Notes:
   as a quality-of-life change.
 - Rumble not yet felt by the owner (not watched for during the test). Confirm in a later
   test.
+
+### Keyboard as player 2: toolkit change (2026-12-21)
+
+The owner chose a setting (not automatic). Toolkit branch `fantavision` in
+`tools/ps2-native-recomp`, commit `543deb3`, exported as
+`patches/ps2-native-recomp/0001-Keyboard-and-mouse-can-drive-player-2-keyboard_playe.patch`
+(GPL-3.0-or-later, like the toolkit).
+
+- `keyboard_player = 1` (default) or `2` in `games/fantavision/keys.ini`. Read again when
+  the game window gets the focus back after the file changed. `PS2_KEYBOARD_PLAYER=1|2`
+  wins over it for one run.
+- Player 2's port counts as plugged in while the keyboard drives it.
+- The log says which player the keyboard is: `[pad] the keyboard and mouse are player N`.
+- Rebuilt with `ninja -C build/native-fantavision ps2run` (only the changed files).
+- Smoke test (180 frames, scratch memory card, no controllers on): with
+  `PS2_KEYBOARD_PLAYER=2` the log says player 2 and the game polls port 2 as a connected
+  pad; without it, player 1 as before.
+- `scripts/play-keyboard-p2.cmd`: one run with the keyboard as player 2 and pad logging.
+
+Owner test still to do: keyboard as player 2 against a controller, and rumble.

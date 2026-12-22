@@ -1,0 +1,115 @@
+From 543deb3c000918603a911e3e0cbaf8c7ed45dc6b Mon Sep 17 00:00:00 2001
+From: Gowzers <44707625+Gowzers@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 18:34:50 -0600
+Subject: [PATCH] Keyboard and mouse can drive player 2 (keyboard_player in
+ keys.ini)
+
+keyboard_player = 1 (default) or 2 in keys.ini; PS2_KEYBOARD_PLAYER wins
+when set. Player 2's port counts as plugged in while the keyboard drives it,
+so one person can play on the keyboard against a controller.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ host/keymap.cpp | 12 +++++++++++-
+ host/keymap.hpp |  1 +
+ host/window.cpp | 27 +++++++++++++++++++++++----
+ 3 files changed, 35 insertions(+), 5 deletions(-)
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index f3a318b..134a46c 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -311,6 +311,12 @@ void parse(const std::string &text, Config &config, std::vector<std::string> &pr
+             else bad("widescreen is on or off, ignored");
+             continue;
+         }
++        if (name == "keyboardplayer") {
++            const std::string v = squash(value);
++            if (v == "1" || v == "2") config.keyboard_player = v[0] - '0';
++            else bad("keyboard_player is 1 or 2, ignored");
++            continue;
++        }
+         if (name == "pace") {
+             if (ps2::pace::parse(value)) config.pace = value;
+             else bad("pace is 30, 20, 15, 60 or off (30 copy for a game with one shown buffer), ignored");
+@@ -423,7 +429,11 @@ std::string default_file_text() {
+         "# pace = 30\n"
+         "\n# Widescreen: on shows a 16:9 picture (with the game's widescreen patch, when it has one), off the console's 4:3. The quick\n"
+         "# menu (F1) switches it while the game runs and writes it here. Without this line the game's own setting is used.\n"
+-        "# widescreen = on\n";
++        "# widescreen = on\n"
++        "\n# Which player the keyboard and mouse control: 1 (the default, together with the first controller) or 2 (so one person\n"
++        "# can play on the keyboard against a controller). Read again when you go back to the game window after saving this file.\n"
++        "# PS2_KEYBOARD_PLAYER (1 or 2), when it is set, wins over this line.\n"
++        "# keyboard_player = 1\n";
+     return t;
+ }
+ 
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index 84ed1f7..591afe1 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -39,6 +39,7 @@ struct Config {
+     int sharp_2d = -1;         // how upscaled 2D art is filtered (0 soft, 1 sharp, 2 sharpest) at the next start, -1 when the file has no line
+     std::string pace;          // the picture pace ('30', '60', 'off', ...; ps2/pace.hpp) used at the next start, "" when the file has no 'pace' line
+     int widescreen = -1;       // the quick menu's widescreen switch: 1 on (16:9), 0 off (4:3), -1 when the file has no 'widescreen' line
++    int keyboard_player = 1;   // which player the keyboard and mouse drive: 1 or 2 (PS2_KEYBOARD_PLAYER, when it is set, wins)
+ };
+ 
+ // The picture looks the F2 key goes through. The number is also the video option bits (ps2/video.hpp): bit 0 smooth edges, bit 1 soft, bit 2 sharp (look 4: cubic enlargement + light sharpening; look 5 = sharp + smooth edges).
+diff --git a/host/window.cpp b/host/window.cpp
+index 6395428..58fe421 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -92,7 +92,8 @@ SDL_Renderer *g_renderer = nullptr;
+ SDL_Texture *g_texture = nullptr;
+ SDL_AudioDeviceID g_audio = 0;
+ ps2sound::SoundPipe *g_pipe = nullptr;  // the game's sound: pushed by the emulation thread, played (and stretched) by the device thread, host/stretch.hpp
+-// the keyboard drives the first controller port along with the first game controller, a second one is player 2; with
++// the keyboard drives the first controller port along with the first game controller (or player 2's port: keyboard_player in
++// keys.ini, keyboard_port()), a second one is player 2; with
+ // PS2_MULTITAP=1 the first four controllers fill the first port's four multitap slots
+ SDL_GameController *g_pads[4] = {};
+ // PS2_PAD_LOG=1 prints every change of what the controller ports send to the game, and every rumble request
+@@ -788,17 +789,35 @@ void read_keyboard(std::uint16_t &pressed, std::uint8_t &lx, std::uint8_t &ly, s
+     }
+ }
+ 
++// The port the keyboard and mouse drive: keyboard_player in keys.ini (1 or 2), PS2_KEYBOARD_PLAYER when it is set. Player 2's port
++// counts as plugged in while the keyboard drives it, also with no controller there.
++int keyboard_port() {
++    static const int from_env = [] {
++        const std::string value = ps2::os::env("PS2_KEYBOARD_PLAYER");
++        return value == "1" || value == "2" ? value[0] - '0' : 0;
++    }();
++    const int player = from_env ? from_env : g_keys.keyboard_player;
++    return std::clamp(player - 1, 0, ps2::pad_count() - 1);
++}
++
+ void poll_port(int port) {
+     static bool plugged[4] = {};
++    static int logged_keyboard_port = -1;
++    const int kb_port = keyboard_port();
++    if (kb_port != logged_keyboard_port) {
++        logged_keyboard_port = kb_port;
++        std::fprintf(stderr, "[pad] the keyboard and mouse are player %d\n", kb_port + 1);
++    }
+     SDL_GameController *pad = g_pads[port];
+-    if (port > 0 && plugged[port] != (pad != nullptr)) {
+-        plugged[port] = pad != nullptr;
++    const bool connected = pad != nullptr || port == kb_port;
++    if (port > 0 && plugged[port] != connected) {
++        plugged[port] = connected;
+         ps2::set_pad_connected(port, plugged[port]);
+     }
+     std::uint16_t pressed = 0;
+     std::uint8_t l2 = 0xFF, r2 = 0xFF;
+     std::uint8_t lx = 0x80, ly = 0x80, rx = 0x80, ry = 0x80;
+-    if (port == 0) read_keyboard(pressed, lx, ly, rx, ry);
++    if (port == kb_port) read_keyboard(pressed, lx, ly, rx, ry);
+     if (pad) {
+         for (const PadBinding &b : kPadButtons)
+             if (b.button != SDL_CONTROLLER_BUTTON_BACK && SDL_GameControllerGetButton(pad, b.button)) pressed |= b.mask;
+-- 
+2.54.0.windows.1
+

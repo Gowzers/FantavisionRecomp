@@ -1,0 +1,4 @@
+# keep patch files byte for byte, so they still apply
+*.patch -text
+# Windows scripts
+*.cmd text eol=crlf
