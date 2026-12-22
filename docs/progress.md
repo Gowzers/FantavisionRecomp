@@ -629,7 +629,7 @@ exit 3; `--prepare` with no `--disc`: the same, exit 3.
 **Milestone 8 done** (2026-12-21): fresh folder without tools, each kind of wrong file,
 `--prepare`, `--data`, and the owner's window test all passed.
 
-## Milestone 9: Release (in progress)
+## Milestone 9: Release (done)
 
 - Licence: GPL-3.0-or-later (owner, 2026-12-21), `LICENSE` is the GPL text.
 - `README.md` (owner approved), build time stated as 5 to 10 minutes (owner's choice).
@@ -659,3 +659,10 @@ Zip: `dist/FantavisionRecomp-v0.1.0-Windows-x64.zip`, 4.7 MB, manifest at the to
 Clean-account test (owner, 2026-12-21): a new local standard Windows user without the
 dev tools: `FantavisionRecomp-v0.1.0-Windows-x64.zip` extracted, `Fantavision.exe` run,
 the ISO added, the game built, played, and a save made. **Passed.**
+
+Release (owner OK, 2026-12-21): the repo was made public and **v0.1.0** published,
+https://github.com/Gowzers/FantavisionRecomp/releases/tag/v0.1.0, with
+`FantavisionRecomp-v0.1.0-Windows-x64.zip` (SHA-256 d22a7e16...1fab; downloaded back
+from GitHub: same hash). The owner's clean-account test showed no Windows warning and
+built in about 5 minutes. **Milestone 9 done.** Left for the owner: submit the repo at
+https://recomplauncher.com/submit.
