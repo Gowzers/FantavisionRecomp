@@ -113,12 +113,14 @@ profile, the PS1 disc tools and the widescreen/HUD plugins. PS2 hardware differs
 The Esc quit prompt there is patch `0009`: reuse the design, not the code. That
 port has no rumble, so there is nothing to copy for milestone 7.
 
-The repo's own files are MIT. PSXRecomp is PolyForm Noncommercial, so don't copy
-code from the `psxrecomp/` submodule or `patches/psxrecomp/`.
+The repo is GPL-3.0-or-later (owner's choice, 2026-12-21), the same as the toolkit it
+ships. The launcher started from the DBZ launcher (MIT, same owner). PSXRecomp is
+PolyForm Noncommercial, so don't copy code from the `psxrecomp/` submodule or
+`patches/psxrecomp/`.
 
 ## Toolkit
 
-**First choice: ps2-native-recomp** (MIT)
+**First choice: ps2-native-recomp** (GPL-3.0-or-later since 2026; MIT before)
 https://github.com/exoteric33/ps2-native-recomp
 
 - Its README reports 35 games running with no game-specific code. Fantavision is

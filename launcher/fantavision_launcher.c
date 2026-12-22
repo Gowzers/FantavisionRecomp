@@ -24,6 +24,7 @@
  * widescreen patch. This program checks the disc first, shows the progress, keeps a build
  * stamp so a built game starts at once, holds the settings and starts the game.
  * Based on Dead Ball Zone Recompiled's launcher (same owner, MIT). C99 + Win32 only.
+ * Part of FantavisionRecomp, GPL-3.0-or-later (see LICENSE).
  */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -1002,7 +1003,7 @@ static int sync_toolkit(wchar_t *err, size_t cap) {
 }
 
 /* A drive with this much free space at least (the build tools, the translated game and its build). */
-#define NEED_FREE (6ULL << 30)
+#define NEED_FREE (3ULL << 30)
 
 /* Returns 0 built, 3 wrong disc, other: failed; err holds the reason. */
 static int run_build(wchar_t *err, size_t cap) {
@@ -1035,7 +1036,7 @@ static int run_build(wchar_t *err, size_t cap) {
     wchar_t b[MAX_PATH];
     base_dir(b);
     if (GetDiskFreeSpaceExW(b, &free_bytes, NULL, NULL) && free_bytes.QuadPart < NEED_FREE && !is_built(NULL)) {
-        fail_msg(err, cap, L"There is not enough free space on the drive of %ls (%.1f GB free, about 6 GB needed). "
+        fail_msg(err, cap, L"There is not enough free space on the drive of %ls (%.1f GB free, about 3 GB needed). "
                  L"Free some space, or move the Fantavision folder to another drive.", b,
                  (double)free_bytes.QuadPart / 1073741824.0);
         goto done_fail;
