@@ -289,7 +289,7 @@ not to the owner's liking. Keys can already be changed in the F1 quick menu or i
 Head start for milestone 7: the game sends rumble itself, the toolkit forwards it to
 the right player, and the owner felt it. Still to do there: an off switch.
 
-## Milestone 5: Escape menu (in progress)
+## Milestone 5: Escape menu (done 2026-12-21)
 
 The toolkit's F1 quick menu already had Resume, quick save/load, picture settings,
 widescreen, full screen, change keys and Quit. Extended it rather than building a new one.
@@ -336,5 +336,23 @@ X button). Script: kept in the session scratchpad (`exit_test.ps1`).
 | Card never settles, close twice | Ended at once on the second close |
 | Close with no save going on | Ended at once |
 
-Owner test still to do: the menu with keyboard and controller, Exit game No / Yes,
-keyboard player switch, Xbox button, new keys, and exiting during a real save.
+### Owner test (2026-12-21): passed
+
+Log: `work/logs/play-2026-12-21_1849.log`.
+
+| Check | Result |
+|---|---|
+| Esc opens and closes the menu | Works (owner + log) |
+| Xbox button opens and closes the menu, no flicker | Works: opened 4 times, each stayed open until closed |
+| Exit game → No | Works: the game kept going |
+| New keyboard layout | Works (owner) |
+| Keyboard player 1 → 2 → 1 in the menu | Works (owner + log) |
+| Exit during a real save | Works: "exit asked ... while the game is saving", save done after 0.7 s, card backed up and written (408 page writes) |
+
+After the exit-during-save test, a copy of the card was loaded headless for 600 frames:
+it passed the toolkit's card check (no damage warning), and the game read it as normal.
+Still to confirm by eye: loading that save in the game.
+
+Note: `write_card` clears `dirty` before the file is written, so "the save is done" can be
+logged a moment before "card file written". Safe: the write runs on the emulation thread,
+which finishes its frame before the halt ends the run (the log shows the write completing).
