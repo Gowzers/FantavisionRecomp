@@ -605,3 +605,10 @@ exit 0, 3.5 minutes on this PC (setup 11 ninja steps, port.sh 6 steps, the patch
 `--prepare`: `progress 1 Already built` in 0.04 s. `Fantavision.exe --frames 300`
 started the game with `--fullscreen --widescreen --widescreen-patches ...` and wrote
 `saves/keys.ini` (default keys) next to the card.
+
+Owner test of the launcher window (2026-12-21), all **passed**: Shift + double-click
+opens the window; dragging europe.iso, game.cue and other-ps2.iso gave their messages,
+the good ISO "Found: Fantavision (USA)... a good copy"; settings set in the window
+(widescreen off, 4x, keyboard player 2) showed in the game and its Esc menu; changes
+made in the Esc menu (widescreen on, full screen off) were used at the next start
+(straight into the game, in a window) and shown in the window afterwards.
