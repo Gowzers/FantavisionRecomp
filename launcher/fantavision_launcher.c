@@ -1553,7 +1553,7 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (built) SetWindowTextW(g_btn_build, L"Build again");
         SetWindowTextW(g_status, built ? (pd[0] || disc[0] ? L"Built and ready. Change the settings, or Play."
                                                            : L"Built, but the disc image is gone: pick it again.")
-                                       : L"Add your disc, then Build the game (10 to 30 minutes the first time).");
+                                       : L"Add your disc, then Build the game (5 to 10 minutes the first time).");
         wchar_t od[MAX_PATH];
         if (!built && onedrive_folder(g_data[0] ? g_data : g_root, od)) {
             wchar_t t[MAX_PATH + 600];

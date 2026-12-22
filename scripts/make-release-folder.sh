@@ -17,7 +17,7 @@ mkdir -p "$out/fantavision" "$out/toolkit"
 
 sh "$repo/launcher/build.sh" "$out/Fantavision.exe"
 rm -f "$out/fantavision_launcher.res.o"
-cp "$repo/VERSION" "$out/VERSION"
+cp "$repo/VERSION" "$repo/recomplauncher.json" "$repo/README.md" "$repo/LICENSE" "$out/"
 cp "$repo/patches/fantavision-widescreen.pnach" "$repo/patches/fantavision-widescreen-switch.txt" "$out/fantavision/"
 
 # the toolkit: what git has at our branch's last commit (no build output, no downloaded tools, no game files)

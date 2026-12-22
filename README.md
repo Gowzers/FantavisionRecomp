@@ -19,6 +19,7 @@ Nothing taken from the game is ever uploaded here.
   | SHA-1 | `4ad2aa99553245446ed3c77757de379d0bc05d72` |
   | SHA-256 | `f2230e85dcc12c5f935b156d4796bc9f7e6aea1fa44df389fe9ac363d14d2012` |
   | MD5 | `090372d99d8e314d05e5ad600bfba434` |
+  | CRC32 | `df47fc98` |
 
   The European (`SCES-50002`) and Japanese (`SCPS-11002`) versions are not supported
   yet. `.bin`/`.cue`, `.chd` and compressed images are refused: make a plain `.iso`
@@ -39,7 +40,7 @@ Nothing taken from the game is ever uploaded here.
    with **Browse...**). It is checked at once: you see which disc it is, or why it
    can't be used.
 3. Click **Build the game** and wait. The first build downloads the build tools
-   (about 312 MB, once) and takes roughly 5 to 30 minutes, depending on the PC.
+   (about 312 MB, once) and takes about 5 to 10 minutes.
 4. Click **Play**. From then on, `Fantavision.exe` starts the game directly. Hold
    **Shift** while starting it to open the window again (settings, another disc,
    build again).

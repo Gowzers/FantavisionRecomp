@@ -628,3 +628,21 @@ exit 3; `--prepare` with no `--disc`: the same, exit 3.
 
 **Milestone 8 done** (2026-12-21): fresh folder without tools, each kind of wrong file,
 `--prepare`, `--data`, and the owner's window test all passed.
+
+## Milestone 9: Release (in progress)
+
+- Licence: GPL-3.0-or-later (owner, 2026-12-21), `LICENSE` is the GPL text.
+- `README.md` (owner approved), build time stated as 5 to 10 minutes (owner's choice).
+- `scripts/get-toolkit.sh`: clone at the pinned commit + `git am` our patches; tested
+  from the local clone: same tree and commit (`5e47c8d`) as our branch.
+- `recomplauncher.json` (from RecompLauncher's docs/DEVELOPERS.md and schema, read
+  2026-12-21): input `game` (.iso, `check` iso9660 `SCUS_971.05` + ids `SCUS-97105`,
+  `dumps` size 1924235264 + CRC32 `df47fc98` of the owner's verified image; RecompLauncher
+  only compares CRC32 and size), `prepare` = `Fantavision.exe --prepare
+  --disc={input:game}` with `done` = the build stamp under `{data}`, `start` =
+  `Fantavision.exe --disc={input:game}`, saves = the card and keys.ini only (the saves
+  folder also holds the toolkit's last few session recordings with card copies, 8.6 MB
+  each, too big for RecompLauncher's 64 MB per item). `{data}` reaches the launcher as
+  RECOMPLAUNCHER_DATA: tested, `--prepare` said "Already built" against the data-test
+  folder and the start command played from it. Still to do: check the file with
+  RecompLauncher's Developer tab (Settings > Developers > Add a build).

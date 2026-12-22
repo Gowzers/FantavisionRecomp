@@ -1,0 +1,36 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Fantavision Recompiled",
+  "repo": "Gowzers/FantavisionRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Fantavision disc, USA (SCUS-97105), as an .iso image.",
+      "help": "A plain .iso copy of the disc (1,924,235,264 bytes). It is only read, never changed.",
+      "formats": [{ "type": "file", "extensions": ["iso"] }],
+      "check": { "iso9660": "SCUS_971.05", "ids": ["SCUS-97105"] },
+      "dumps": [{ "name": "USA (SCUS-97105)", "size": 1924235264, "crc32": "df47fc98" }]
+    }
+  ],
+  "prepare": {
+    "program": ["Fantavision.exe"],
+    "args": ["--prepare", "--disc={input:game}"],
+    "label": "Building the game from your disc (5 to 10 minutes, after a 312 MB download the first time)",
+    "done": ["{data}/toolkit/games/fantavision/fv-build-stamp.txt"]
+  },
+  "start": {
+    "program": ["Fantavision.exe"],
+    "args": ["--disc={input:game}"]
+  },
+  "saves": [
+    "{data}/saves/fantavision.ps2",
+    "{data}/saves/keys.ini"
+  ],
+  "folders": {
+    "logs": [{ "path": "{data}/logs" }, { "path": "{data}/saves/logs" }]
+  },
+  "system": {
+    "windows": { "version": "10.0.17134" }
+  }
+}
