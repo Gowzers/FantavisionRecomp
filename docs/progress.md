@@ -477,3 +477,28 @@ Not done, by the owner's choice: keeping 2D unstretched at 16:9. Widescreen is b
 the menu's widescreen switch is off in this build; a run-time switch (for the launcher's
 widescreen setting) would need a toggle. Full screen at start comes from `--fullscreen` in
 the play script for now; a launcher setting later.
+
+## Milestone 7: Rumble (in progress)
+
+Already known from milestone 4: the game sends rumble commands itself, the toolkit
+forwards them to SDL, each to the right player, and the owner felt it.
+
+Off switch (2026-12-21), toolkit patch `0005-Rumble-on-off-keys.ini-rumble-and-a-menu-entry`:
+
+- `rumble = on` (default) or `off` in keys.ini.
+- Esc menu entry **Rumble: < on / off >**, remembered in keys.ini. Off sends nothing to
+  the controllers and stops any rumble at once; switching on gives a short buzz.
+
+Automatic test: replayed the owner's two-player recording
+(`games/fantavision/states/run_2026-12-21_18-18-49_f000000.inputs`, its starting card)
+for 2,700 frames, with a virtual controller (`PS2_PAD_SCRIPT`, `PS2_PAD_NO_HARDWARE=1`)
+in port 1 to receive the rumble, `PS2_PAD_LOG=1`:
+
+| keys.ini | Rumble commands logged | Virtual controller rumbled |
+|---|---|---|
+| `rumble = on` | 53 | 50 |
+| `rumble = off` | 0 (not forwarded) | 0 |
+
+Exit code 4 in both: the replay was stopped at 2,700 of 5,305 frames (expected).
+
+Owner test still to do: switch Rumble off and on in the menu during a game.

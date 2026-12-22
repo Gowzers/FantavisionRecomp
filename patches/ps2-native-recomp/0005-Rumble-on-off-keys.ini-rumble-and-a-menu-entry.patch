@@ -1,0 +1,179 @@
+From b067244e44e7eacac5dfdd36b2e7ba3045024476 Mon Sep 17 00:00:00 2001
+From: Gowzers <44707625+Gowzers@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 19:37:23 -0600
+Subject: [PATCH] Rumble on/off: keys.ini 'rumble' and a menu entry
+
+rumble = on (default) or off in keys.ini; the quick menu's 'Rumble' entry
+switches it and writes the line. Off sends no rumble to the controllers
+(and stops any at once); switching it on gives a short buzz.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ host/keymap.cpp    | 13 ++++++++++++-
+ host/keymap.hpp    |  3 +++
+ host/quickmenu.cpp | 11 +++++++----
+ host/quickmenu.hpp |  3 ++-
+ host/window.cpp    | 14 +++++++++++++-
+ 5 files changed, 37 insertions(+), 7 deletions(-)
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index fd0e841..e382015 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -172,6 +172,8 @@ const char *sharp_2d_word(int sharp) {
+ 
+ std::string with_sharp_2d(const std::string &file_text, int sharp) { return with_line(file_text, "sharp2d", std::string("sharp_2d = ") + sharp_2d_word(sharp)); }
+ 
++std::string with_rumble(const std::string &file_text, bool on) { return with_line(file_text, "rumble", std::string("rumble = ") + (on ? "on" : "off")); }
++
+ std::string with_keyboard_player(const std::string &file_text, int player) {
+     return with_line(file_text, "keyboard_player", "keyboard_player = " + std::to_string(player == 2 ? 2 : 1));
+ }
+@@ -317,6 +319,13 @@ void parse(const std::string &text, Config &config, std::vector<std::string> &pr
+             else bad("widescreen is on or off, ignored");
+             continue;
+         }
++        if (name == "rumble") {
++            const std::string v = squash(value);
++            if (v == "on" || v == "1" || v == "yes") config.rumble = 1;
++            else if (v == "off" || v == "0" || v == "no") config.rumble = 0;
++            else bad("rumble is on or off, ignored");
++            continue;
++        }
+         if (name == "keyboardplayer") {
+             const std::string v = squash(value);
+             if (v == "1" || v == "2") config.keyboard_player = v[0] - '0';
+@@ -439,7 +448,9 @@ std::string default_file_text() {
+         "\n# Which player the keyboard and mouse control: 1 (the default, together with the first controller) or 2 (so one person\n"
+         "# can play on the keyboard against a controller). Read again when you go back to the game window after saving this file.\n"
+         "# PS2_KEYBOARD_PLAYER (1 or 2), when it is set, wins over this line.\n"
+-        "# keyboard_player = 1\n";
++        "# keyboard_player = 1\n"
++        "\n# Rumble: on sends the game's own rumble to the controllers, off keeps them still. The quick menu (Esc) switches it.\n"
++        "# rumble = on\n";
+     return t;
+ }
+ 
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index dce4865..8d44e4e 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -40,6 +40,7 @@ struct Config {
+     std::string pace;          // the picture pace ('30', '60', 'off', ...; ps2/pace.hpp) used at the next start, "" when the file has no 'pace' line
+     int widescreen = -1;       // the quick menu's widescreen switch: 1 on (16:9), 0 off (4:3), -1 when the file has no 'widescreen' line
+     int keyboard_player = 1;   // which player the keyboard and mouse drive: 1 or 2 (PS2_KEYBOARD_PLAYER, when it is set, wins)
++    int rumble = 1;            // the controllers' rumble: 1 on (the game's own rumble goes to the controllers), 0 off
+ };
+ 
+ // The picture looks the F2 key goes through. The number is also the video option bits (ps2/video.hpp): bit 0 smooth edges, bit 1 soft, bit 2 sharp (look 4: cubic enlargement + light sharpening; look 5 = sharp + smooth edges).
+@@ -63,6 +64,8 @@ const char *sharp_2d_word(int sharp);  // "soft", "sharp", "sharpest"
+ std::string with_widescreen(const std::string &file_text, bool on);
+ // the same for the 'keyboard_player' line (1 or 2; the quick menu writes it when it switches)
+ std::string with_keyboard_player(const std::string &file_text, int player);
++// the same for the 'rumble' line (on / off; the quick menu writes it when it switches)
++std::string with_rumble(const std::string &file_text, bool on);
+ 
+ const char *action_name(int action);  // the word used in keys.ini
+ 
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+index dc34d0e..15a152b 100644
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -107,12 +107,13 @@ constexpr const char *kFont[95] = {
+     "..... ..... .#... #.#.# ...#. ..... ..... .....",  // ~
+ };
+ 
+-constexpr int kEntries = 14;
++constexpr int kEntries = 15;
+ constexpr Command kCommands[kEntries] = {Command::resume,     Command::save,       Command::load,           Command::look,     Command::renderer,
+                                          Command::scale,      Command::sharp_2d,   Command::overscan,       Command::widescreen,
+-                                         Command::fullscreen, Command::keyboard_player, Command::keys,      Command::change_keys, Command::quit};
++                                         Command::fullscreen, Command::keyboard_player, Command::rumble,    Command::keys,
++                                         Command::change_keys, Command::quit};
+ // the program's key for the same thing, shown dim at the right end of the entry
+-constexpr const char *kKeys[kEntries] = {"Esc", "F5", "F8", "F2", "", "", "", "", "", "F11", "", "", "", ""};
++constexpr const char *kKeys[kEntries] = {"Esc", "F5", "F8", "F2", "", "", "", "", "", "F11", "", "", "", "", ""};
+ constexpr int kVisibleRows = 11;  // lines of the keys page shown at once; the page scrolls
+ constexpr int kKeysPageChars = 58;
+ 
+@@ -175,6 +176,7 @@ std::string entry_text(int i, const Values &v, bool usable) {
+         return std::string("Widescreen:  < ") + (v.widescreen ? "16:9" : "4:3") + " >";
+     case Command::fullscreen: return std::string("Full screen: ") + (v.fullscreen ? "on" : "off");
+     case Command::keyboard_player: return "Keyboard player:  < " + std::to_string(v.keyboard_player == 2 ? 2 : 1) + " >";
++    case Command::rumble: return std::string("Rumble:  < ") + (v.rumble ? "on" : "off") + " >";
+     case Command::keys: return "Show keys";
+     case Command::change_keys: return "Change keys";
+     case Command::quit: return "Exit game";
+@@ -266,7 +268,8 @@ Command Menu::side() const {
+     if (page_ != Page::main) return Command::none;
+     const Command c = kCommands[selected_];
+     return c == Command::look || c == Command::renderer || c == Command::scale || c == Command::sharp_2d || c == Command::overscan ||
+-                   c == Command::widescreen || c == Command::fullscreen || c == Command::keyboard_player
++                   c == Command::widescreen || c == Command::fullscreen || c == Command::keyboard_player ||
++                   c == Command::rumble
+                ? c
+                : Command::none;
+ }
+diff --git a/host/quickmenu.hpp b/host/quickmenu.hpp
+index c472c30..7a7040e 100644
+--- a/host/quickmenu.hpp
++++ b/host/quickmenu.hpp
+@@ -13,7 +13,7 @@
+ namespace quickmenu {
+ 
+ enum class Command {
+-    none, resume, save, load, look, renderer, scale, sharp_2d, overscan, widescreen, fullscreen, keyboard_player, keys, quit,
++    none, resume, save, load, look, renderer, scale, sharp_2d, overscan, widescreen, fullscreen, keyboard_player, rumble, keys, quit,
+     change_keys,   // the main menu's entry that opens the keys page (the menu switches page by itself)
+     key_edit,      // keys page: the highlighted line waits for a key (capturing() is true from now on)
+     key_defaults   // keys page: put back the default keys (asked once, like Quit)
+@@ -33,6 +33,7 @@ struct Values {
+     bool widescreen_built = false;  // the 16:9 picture is built into the game (its patch): the row cannot switch it
+     bool fullscreen = false;
+     int keyboard_player = 1;    // which player the keyboard and mouse drive (1 or 2)
++    bool rumble = true;         // the controllers' rumble
+     // the keys page: one row per button (label and its keys, in the order of keys.ini) and a message line (what the last change did)
+     struct KeyRow {
+         std::string label, keys;
+diff --git a/host/window.cpp b/host/window.cpp
+index 30e0fa2..7c8c31e 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -267,7 +267,7 @@ void rumble(int port) {
+     static Uint32 sent[4] = {};
+     SDL_GameController *pad = g_pads[port];
+     if (!pad) return;
+-    const std::uint16_t motors = ps2::pad_rumble(port);
++    const std::uint16_t motors = g_keys.rumble ? ps2::pad_rumble(port) : 0;  // rumble = off in keys.ini (the menu): the motors stay still
+     const double strong = (motors >> 8) < 16 ? 0.0 : std::sqrt((motors >> 8) / 255.0);
+     const bool weak = motors & 1u;
+     const Uint32 now = SDL_GetTicks();
+@@ -994,6 +994,7 @@ void menu_paint(bool show_again = true) {
+         v.widescreen_built = ps2::g_options.widescreen_built;
+         v.fullscreen = SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN;
+         v.keyboard_player = keyboard_port() + 1;
++        v.rumble = g_keys.rumble != 0;
+         if (g_menu.on_keys_page()) {
+             for (int a = 0; a < keymap::kChangeableCount; ++a) v.key_rows.push_back({keymap::action_label(a), keymap::keys_text(g_keys, a)});
+             v.key_note = g_key_note;
+@@ -1275,6 +1276,17 @@ void menu_command(quickmenu::Command c, int step) {
+         std::fprintf(stderr, "[menu] keyboard player %d\n", player);
+         break;
+     }
++    case Command::rumble: {
++        const bool on = g_keys.rumble == 0;
++        g_keys.rumble = on ? 1 : 0;
++        rewrite_keys_file([on](const std::string &t) { return keymap::with_rumble(t, on); }, "rumble setting");
++        set_notice(std::string("Rumble ") + (on ? "on" : "off"));
++        std::fprintf(stderr, "[menu] rumble %s\n", on ? "on" : "off");
++        // a short buzz so the player feels it is on; off stops any rumble at once
++        for (SDL_GameController *pad : g_pads)
++            if (pad) SDL_GameControllerRumble(pad, on ? 0x6000 : 0, on ? 0x6000 : 0, on ? 250 : 0);
++        break;
++    }
+     case Command::change_keys: g_key_note.clear(); break;  // (the menu has switched to its keys page)
+     case Command::key_edit: g_key_note.clear(); break;     // (the highlighted line waits for a key now)
+     case Command::key_defaults: {
+-- 
+2.54.0.windows.1
+
