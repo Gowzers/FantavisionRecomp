@@ -550,3 +550,58 @@ Owner test (2026-12-21): starts full screen in 16:9; Esc menu Widescreen switche
 live; the choice is kept after exit and restart. **Passed.** The switch build is now the
 main build (`scripts/play-dev.cmd`, folder `games/fantavision-switch`); `fantavision-wide`
 stays as a backup.
+
+### Settings that the launcher and the Esc menu share
+
+All settings live in `keys.ini` next to the memory card (the game reads it at start; the
+Esc menu writes the same lines). Two toolkit changes made that work for the launcher:
+- **0006** `fullscreen = on/off`: read at start (wins over `--window`/`--fullscreen`),
+  written when the menu or F11 switches. Checked headless: `off` gave a window with
+  `--fullscreen`, `on` gave full screen with `--window`, no line: the command line decides.
+- **0007** a keys.ini that starts with `# written by the app before the first start`
+  (what the launcher writes when there is no keys.ini yet) is filled in to the full file at
+  the first start, keeping every setting line (before: only `renderer`). Checked: the 5
+  launcher lines were applied (window, 4:3, 4x, rumble off, keyboard player 2) and the
+  file became the full 119-line one with them in it.
+
+### The launcher (`launcher/fantavision_launcher.c`, `Fantavision.exe`)
+
+Based on the DBZ launcher. C99 + Win32, built by `launcher/build.sh` with the toolkit's
+portable llvm-mingw. Release folder (`scripts/make-release-folder.sh <dir>`, 19 MB):
+`Fantavision.exe`, `VERSION`, `fantavision/` (our pnach + switch file), `toolkit/`
+(`git archive` of our toolkit branch, plus `FILES.txt` and `FANTAVISION_PIN.txt`).
+The player's files go to `saves/` (card `fantavision.ps2`, `keys.ini`, quick saves),
+logs to `logs/`; with `--data=<dir>` all three and a copy of the toolkit go there.
+
+Build = the toolkit's own steps with a clean PATH (as `tools/portable/env.ps1`):
+`scripts/portable.ps1 -ForApp` (only when a tool is missing; pinned SHA-256 per tool),
+`setup.sh --native-only` (when its outputs are missing), then
+`port.sh fantavision <iso> --native-only --pnach fantavision/fantavision-widescreen.pnach
+--pnach-section "Widescreen 16:9 (switchable)"`. The bar follows `@app download`,
+`== [n/6]` and ninja's `[a/b]` lines, and creeps by time in silent steps.
+Play: `ps2run games/fantavision/patched/SCUS_971.05 --disc ... --fullscreen --widescreen
+--widescreen-patches fantavision/fantavision-widescreen-switch.txt --memcard saves/fantavision.ps2`
+(keys.ini's lines win over the two defaults).
+
+Disc check, `--check-disc` on test images (made with the toolkit's `mkiso.py`):
+
+| File | Message (short) |
+|---|---|
+| owner's ISO | ok Fantavision (USA), SCUS-97105 (full SHA-256 in 3 s) |
+| right size, wrong contents | bad or modified copy (SHA-256 shown) |
+| SCUS-97105, wrong size | not the right size: bad or modified copy |
+| SCES-50002 / SCPS-11002 | Fantavision (Europe / Japan), only USA supported so far |
+| SLUS-20001 | a PS2 disc, but not Fantavision: serial named |
+| PS1 SYSTEM.CNF (BOOT=) | a PlayStation 1 disc image |
+| ISO without SYSTEM.CNF | not a PlayStation 2 game |
+| random bytes / raw 2352 sync / 5 bytes | no ISO 9660 / raw CD image / too small |
+| .cue / .zip / folder / missing | not an .iso / extract it first / a folder / not found |
+
+First full build through the launcher (`work/release-test/FantavisionRecomp`, made by
+`make-release-folder.sh`; the build tools and third_party libraries were copied in from
+the dev toolkit, so nothing was downloaded): `Fantavision.exe --prepare --disc=<iso>`
+exit 0, 3.5 minutes on this PC (setup 11 ninja steps, port.sh 6 steps, the patch
+"switched at run time"), `progress` lines 0 to 1 in order, the stamp written. A second
+`--prepare`: `progress 1 Already built` in 0.04 s. `Fantavision.exe --frames 300`
+started the game with `--fullscreen --widescreen --widescreen-patches ...` and wrote
+`saves/keys.ini` (default keys) next to the card.
