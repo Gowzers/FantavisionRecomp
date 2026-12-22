@@ -101,6 +101,10 @@ into `tools/ps2-native-recomp/tools/portable/` (nothing system-wide):
 Then into `third_party/`: wgpu-native, SDL2 and Microsoft's DXC shader compiler. Then
 it builds the recompiler (`eerecomp`, `vurecomp`) in `build/tools`.
 
+Alternative (not used): the DBZ pinned pack is also llvm-mingw UCRT (20260616, clang 22.1.8) with
+CMake 3.31.12, Ninja and Python 3.12. Putting it on PATH would skip most downloads, but
+it is not the setup the toolkit's author tests.
+
 ### Setup run (2026-12-21): worked
 
 `bash scripts/setup.sh --native-only` from Git Bash, exit 0. Log:
@@ -163,6 +167,24 @@ From the logs:
 
 **Decision point: passed.** It reaches gameplay. Go on to milestone 3.
 
-Alternative (not used): the DBZ pinned pack is also llvm-mingw UCRT (20260616, clang 22.1.8) with
-CMake 3.31.12, Ninja and Python 3.12. Putting it on PATH would skip most downloads, but
-it is not the setup the toolkit's author tests.
+## Milestone 3: Playable (in progress)
+
+PCSX2 comparison: the owner chose (2026-12-21) to skip it unless something looks off.
+
+### Play-through to a game over (2026-12-21)
+
+Log: `work/logs/play-2026-12-21_1749.log`. About 19 minutes, 68,607 frames, 8BitDo
+controller in port 1. Owner played until a game over. Stage reached: not recorded yet.
+
+- Pace: 68,415 pictures in 68,607 refreshes. 9 gaps of 4+ refreshes in 19 minutes.
+- Sound ran dry once (about 0.02 s). Better than the first test.
+- No game code had to be translated while playing.
+- Memory card: 2,526 page writes, no errors. The toolkit backed up the card first
+  (`fantavision.backups/`).
+- No F9 marks.
+- The toolkit's quick menu opened once (Select + Start) at frame 67,697 and closed at
+  once. Check whether that was on purpose: if the game itself uses Select + Start, the
+  shortcut would clash.
+
+Still to check for this milestone: the rest of the stages and the ending (staff roll,
+films), and the other modes.
