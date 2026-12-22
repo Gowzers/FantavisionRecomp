@@ -356,3 +356,34 @@ Still to confirm by eye: loading that save in the game.
 Note: `write_card` clears `dirty` before the file is written, so "the save is done" can be
 logged a moment before "card file written". Safe: the write runs on the emulation thread,
 which finishes its frame before the halt ends the run (the log shows the write completing).
+
+## Milestone 6: Widescreen (in progress)
+
+### The PCSX2 patch (2026-12-21)
+
+Game program CRC: `40372109` (`scripts/pnach.py crc`). `pnach.py fetch` found
+`SCUS-97105_40372109.pnach` in PCSX2's patch repository (github.com/PCSX2/pcsx2_patches),
+saved to `work/pnach/` (not committed: community file, not ours).
+
+`[Widescreen 16:9]`, by Arapapa: `gsaspectratio=16:9` plus one code word:
+
+```
+patch=1,EE,00191c20,word,3c0143f0 //3c014420   (X-Fov)
+```
+
+`lui at, 0x4420` (640.0f) becomes `lui at, 0x43f0` (480.0f): the 3D projection's
+horizontal scale is cut to 3/4, so the 3D view is wider and not stretched at 16:9. Two
+more lines (Zoom, Y-Fov) are commented out in the file.
+
+Expected problem: the whole picture is shown at 16:9, so 2D drawn in screen space (score,
+text, menus) is stretched 4/3 wide. CLAUDE.md wants it unstretched. Check after the build.
+
+How the toolkit applies it: `port.sh --pnach FILE --pnach-section "Widescreen 16:9"` writes
+the word into the program before translation, so the 16:9 view is built in
+(`widescreen_built`) and the menu's widescreen switch is off for that build. Switching at
+run time would need a toggle (`toggles.txt`, `eerecomp --toggles`): later, for the
+launcher's widescreen setting.
+
+Second build `fantavision-wide` (game folder `games/fantavision-wide`, its own copy of the
+memory card and keys.ini), so the 4:3 build stays for comparison. Log:
+`work/logs/port-wide-2026-12-21.log`.
