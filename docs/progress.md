@@ -478,7 +478,7 @@ the menu's widescreen switch is off in this build; a run-time switch (for the la
 widescreen setting) would need a toggle. Full screen at start comes from `--fullscreen` in
 the play script for now; a launcher setting later.
 
-## Milestone 7: Rumble (in progress)
+## Milestone 7: Rumble (done 2026-12-21)
 
 Already known from milestone 4: the game sends rumble commands itself, the toolkit
 forwards them to SDL, each to the right player, and the owner felt it.
@@ -501,4 +501,6 @@ in port 1 to receive the rumble, `PS2_PAD_LOG=1`:
 
 Exit code 4 in both: the replay was stopped at 2,700 of 5,305 frames (expected).
 
-Owner test still to do: switch Rumble off and on in the menu during a game.
+Owner test (2026-12-21, `work/logs/play-2026-12-21_1938.log`, `_1939.log`): passed. Rumble
+off: no rumble; on: rumble again; the choice was still there after a restart
+(`rumble = on` in keys.ini).
