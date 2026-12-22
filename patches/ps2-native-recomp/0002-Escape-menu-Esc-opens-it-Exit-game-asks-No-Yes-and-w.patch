@@ -1,0 +1,559 @@
+From 133ff06d3c0cfca6f6185bed3e8e9c911404d32c Mon Sep 17 00:00:00 2001
+From: Gowzers <44707625+Gowzers@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 18:47:22 -0600
+Subject: [PATCH] Escape menu: Esc opens it, Exit game asks No/Yes and waits
+ for a save
+
+- Esc opens the menu (keys.ini 'menu'); Start moves to Enter. Inside the menu
+  Esc goes one page back, else closes it.
+- Exit game opens a No / Yes page with No first. Exit game and the window's
+  close button wait while the memory card has unwritten changes (a save in
+  progress) and end the game once it is written; a second close or 20 s
+  ends it at once. New ps2::memory_card_unsaved().
+- Menu entry 'Keyboard player: 1 / 2' writes keyboard_player to keys.ini.
+- A Guide or Start press within 300 ms of opening does not close the menu
+  again (an Xbox controller through an 8BitDo receiver reports the Xbox
+  button as Select + Start and Guide at once).
+- Fantavision default keys: WASD left stick, J K L I the four buttons,
+  U O / Y P the shoulder buttons, right stick on the number pad.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ host/keymap.cpp                | 30 +++++++-----
+ host/keymap.hpp                |  2 +
+ host/quickmenu.cpp             | 90 +++++++++++++++++++++++++++-------
+ host/quickmenu.hpp             | 13 ++---
+ host/window.cpp                | 79 ++++++++++++++++++++++++-----
+ runtime/include/ps2/system.hpp |  3 ++
+ runtime/src/iop/sio2.cpp       |  7 +++
+ runtime/src/iop/sio2.hpp       |  1 +
+ 8 files changed, 178 insertions(+), 47 deletions(-)
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index 134a46c..05668ae 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -48,7 +48,7 @@ constexpr Info kInfo[ActionCount] = {
+     {"roll", "roll: while it is held, the walk keys push the right stick as well, which is God of War's evade roll"},
+     {"rage", "one key that presses L3 and R3 together (God of War's rage)"},
+     {"help", "a key that shows the key card at once (none by default: F1 opens the quick menu, whose Keys entry shows the card)"},
+-    {"menu", "another key for the quick menu (none by default: F1 opens it; on a controller: hold Select, then press Start, or press the Guide button)"},
++    {"menu", "keys for the menu (Esc by default; F1 always opens it; on a controller: hold Select, then press Start, or press the Guide button)"},
+ };
+ 
+ constexpr int kScancodes = SDL_NUM_SCANCODES;
+@@ -172,6 +172,10 @@ const char *sharp_2d_word(int sharp) {
+ 
+ std::string with_sharp_2d(const std::string &file_text, int sharp) { return with_line(file_text, "sharp2d", std::string("sharp_2d = ") + sharp_2d_word(sharp)); }
+ 
++std::string with_keyboard_player(const std::string &file_text, int player) {
++    return with_line(file_text, "keyboard_player", "keyboard_player = " + std::to_string(player == 2 ? 2 : 1));
++}
++
+ std::string with_widescreen(const std::string &file_text, bool on) { return with_line(file_text, "widescreen", std::string("widescreen = ") + (on ? "on" : "off")); }
+ 
+ bool is_reserved(int input) {
+@@ -183,23 +187,25 @@ Config defaults() {
+     const auto set = [&](Action a, std::vector<int> inputs) { c.inputs[a] = std::move(inputs); };
+     set(DpadUp, {SDL_SCANCODE_UP}), set(DpadDown, {SDL_SCANCODE_DOWN}), set(DpadLeft, {SDL_SCANCODE_LEFT}), set(DpadRight, {SDL_SCANCODE_RIGHT});
+     set(LeftUp, {SDL_SCANCODE_W}), set(LeftDown, {SDL_SCANCODE_S}), set(LeftLeft, {SDL_SCANCODE_A}), set(LeftRight, {SDL_SCANCODE_D});
+-    set(RightUp, {SDL_SCANCODE_I}), set(RightDown, {SDL_SCANCODE_K}), set(RightLeft, {SDL_SCANCODE_J}), set(RightRight, {SDL_SCANCODE_L});
+-    set(Cross, {SDL_SCANCODE_SPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER});
+-    set(Circle, {SDL_SCANCODE_E, kMouseMiddle});
+-    set(Square, {kMouseLeft});
+-    set(Triangle, {kMouseRight});
+-    set(L1, {SDL_SCANCODE_LSHIFT, kMouseX2});
+-    set(R1, {SDL_SCANCODE_F});
+-    set(L2, {SDL_SCANCODE_Q});
+-    set(R2, {SDL_SCANCODE_R});
++    // Fantavision: the four buttons are J K L I in the shape of the controller's (I on top, J left, K bottom, L right), the shoulder
++    // buttons U O (top) and Y P; the right stick, which the game does not use, is on the number pad
++    set(RightUp, {SDL_SCANCODE_KP_8}), set(RightDown, {SDL_SCANCODE_KP_2}), set(RightLeft, {SDL_SCANCODE_KP_4}), set(RightRight, {SDL_SCANCODE_KP_6});
++    set(Cross, {SDL_SCANCODE_K});
++    set(Circle, {SDL_SCANCODE_L, kMouseMiddle});
++    set(Square, {SDL_SCANCODE_J, kMouseLeft});
++    set(Triangle, {SDL_SCANCODE_I, kMouseRight});
++    set(L1, {SDL_SCANCODE_U, kMouseX2});
++    set(R1, {SDL_SCANCODE_O});
++    set(L2, {SDL_SCANCODE_Y});
++    set(R2, {SDL_SCANCODE_P});
+     set(L3, {SDL_SCANCODE_X});
+     set(R3, {SDL_SCANCODE_C});
+-    set(Start, {SDL_SCANCODE_ESCAPE});
++    set(Start, {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER});  // Esc opens the menu (Fantavision's Escape menu)
+     set(Select, {SDL_SCANCODE_TAB, SDL_SCANCODE_BACKSPACE});
+     set(Roll, {SDL_SCANCODE_LCTRL, kMouseX1});
+     set(Rage, {SDL_SCANCODE_V});
+     set(Help, {});  // H used to be the key card; it was easy to hit by mistake, F1 opens the quick menu now
+-    set(Menu, {});
++    set(Menu, {SDL_SCANCODE_ESCAPE});
+     return c;
+ }
+ 
+diff --git a/host/keymap.hpp b/host/keymap.hpp
+index 591afe1..dce4865 100644
+--- a/host/keymap.hpp
++++ b/host/keymap.hpp
+@@ -61,6 +61,8 @@ std::string with_sharp_2d(const std::string &file_text, int sharp);
+ const char *sharp_2d_word(int sharp);  // "soft", "sharp", "sharpest"
+ // the same for the 'widescreen' line (on / off; the quick menu writes it the moment it switches)
+ std::string with_widescreen(const std::string &file_text, bool on);
++// the same for the 'keyboard_player' line (1 or 2; the quick menu writes it when it switches)
++std::string with_keyboard_player(const std::string &file_text, int player);
+ 
+ const char *action_name(int action);  // the word used in keys.ini
+ 
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+index e385620..981229d 100644
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -107,12 +107,12 @@ constexpr const char *kFont[95] = {
+     "..... ..... .#... #.#.# ...#. ..... ..... .....",  // ~
+ };
+ 
+-constexpr int kEntries = 13;
+-constexpr Command kCommands[kEntries] = {Command::resume,   Command::save,     Command::load,       Command::look,       Command::renderer, Command::scale,
+-                                         Command::sharp_2d, Command::overscan, Command::widescreen, Command::fullscreen, Command::keys,
+-                                         Command::change_keys, Command::quit};
++constexpr int kEntries = 14;
++constexpr Command kCommands[kEntries] = {Command::resume,     Command::save,       Command::load,           Command::look,     Command::renderer,
++                                         Command::scale,      Command::sharp_2d,   Command::overscan,       Command::widescreen,
++                                         Command::fullscreen, Command::keyboard_player, Command::keys,      Command::change_keys, Command::quit};
+ // the program's key for the same thing, shown dim at the right end of the entry
+-constexpr const char *kKeys[kEntries] = {"F1", "F5", "F8", "F2", "", "", "", "", "", "F11", "", "", ""};
++constexpr const char *kKeys[kEntries] = {"Esc", "F5", "F8", "F2", "", "", "", "", "", "F11", "", "", "", ""};
+ constexpr int kVisibleRows = 11;  // lines of the keys page shown at once; the page scrolls
+ constexpr int kKeysPageChars = 58;
+ 
+@@ -143,7 +143,7 @@ struct Canvas {
+ 
+ bool of_the_picture(Command c) { return c == Command::look || c == Command::sharp_2d || c == Command::overscan; }
+ 
+-std::string entry_text(int i, const Values &v, bool quit_armed, bool usable) {
++std::string entry_text(int i, const Values &v, bool usable) {
+     if (kCommands[i] == Command::renderer) return usable ? "Renderer:  < " + v.renderer + " >" : "Renderer: only one in this program";
+     if (!usable) {
+         const char *name = kCommands[i] == Command::look ? "Picture look" : kCommands[i] == Command::sharp_2d ? "Text and menus" : "Overscan crop";
+@@ -173,9 +173,10 @@ std::string entry_text(int i, const Values &v, bool quit_armed, bool usable) {
+         if (v.widescreen_built) return "Widescreen: 16:9 (built into this game)";
+         return std::string("Widescreen:  < ") + (v.widescreen ? "16:9" : "4:3") + " >";
+     case Command::fullscreen: return std::string("Full screen: ") + (v.fullscreen ? "on" : "off");
++    case Command::keyboard_player: return "Keyboard player:  < " + std::to_string(v.keyboard_player == 2 ? 2 : 1) + " >";
+     case Command::keys: return "Show keys";
+     case Command::change_keys: return "Change keys";
+-    case Command::quit: return quit_armed ? "Really quit?  Enter / Cross again" : "Quit the game";
++    case Command::quit: return "Exit game";
+     default: return "";
+     }
+ }
+@@ -184,7 +185,7 @@ std::string entry_text(int i, const Values &v, bool quit_armed, bool usable) {
+ 
+ bool Menu::usable(int entry) const { return kCommands[entry] == Command::renderer ? renderer_entry_ : picture_entries_ || !of_the_picture(kCommands[entry]); }
+ 
+-int Menu::count() const { return page_ == Page::keys ? key_rows_ + 2 : kEntries; }
++int Menu::count() const { return page_ == Page::keys ? key_rows_ + 2 : page_ == Page::confirm ? 2 : kEntries; }
+ 
+ void Menu::fit() {
+     const int shown = std::min(key_rows_, kVisibleRows);
+@@ -196,7 +197,7 @@ void Menu::fit() {
+ }
+ 
+ bool Menu::back() {
+-    if (page_ != Page::keys) return false;
++    if (page_ == Page::main) return false;
+     page_ = Page::main;
+     selected_ = main_selected_;
+     capturing_ = false;
+@@ -206,7 +207,6 @@ bool Menu::back() {
+ 
+ void Menu::open() {
+     open_ = true;
+-    quit_armed_ = false;
+     page_ = Page::main;
+     capturing_ = false;
+     defaults_armed_ = false;
+@@ -215,7 +215,6 @@ void Menu::open() {
+ }
+ 
+ void Menu::move(int delta) {
+-    quit_armed_ = false;
+     defaults_armed_ = false;
+     const int n = count();
+     selected_ = (selected_ + delta % n + n) % n;
+@@ -224,6 +223,11 @@ void Menu::move(int delta) {
+ }
+ 
+ Command Menu::choose() {
++    if (page_ == Page::confirm) {
++        if (selected_ == 1) return Command::quit;  // Yes, exit
++        back();                                    // No, keep playing
++        return Command::none;
++    }
+     if (page_ == Page::keys) {
+         if (selected_ < key_rows_) {
+             capturing_ = true;
+@@ -251,21 +255,27 @@ Command Menu::choose() {
+         return c;
+     }
+     if (c != Command::quit) return c;
+-    if (quit_armed_) return c;
+-    quit_armed_ = true;  // asks once
++    main_selected_ = selected_;  // Exit game asks first: No (the first line, so a stray press keeps playing) or Yes
++    page_ = Page::confirm;
++    selected_ = 0;
+     return Command::none;
+ }
+ 
+ Command Menu::side() const {
+-    if (page_ == Page::keys) return Command::none;
++    if (page_ != Page::main) return Command::none;
+     const Command c = kCommands[selected_];
+     return c == Command::look || c == Command::renderer || c == Command::scale || c == Command::sharp_2d || c == Command::overscan ||
+-                   c == Command::widescreen || c == Command::fullscreen
++                   c == Command::widescreen || c == Command::fullscreen || c == Command::keyboard_player
+                ? c
+                : Command::none;
+ }
+ 
+ bool Menu::select_at(int x, int y) {
++    if (page_ == Page::confirm) {
++        if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_ || y < entry_y_ || y >= entry_y_ + 2 * entry_h_) return false;
++        selected_ = (y - entry_y_) / entry_h_;
++        return true;
++    }
+     if (page_ == Page::keys) {
+         if (capturing_ || entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_) return false;
+         int now = -1;
+@@ -279,7 +289,6 @@ bool Menu::select_at(int x, int y) {
+     if (entry_h_ <= 0 || x < entry_x_ || x >= entry_x_ + entry_w_ || y < entry_y_ || y >= entry_y_ + kEntries * entry_h_) return false;
+     const int now = (y - entry_y_) / entry_h_;
+     if (!usable(now)) return false;
+-    if (now != selected_) quit_armed_ = false;
+     selected_ = now;
+     return true;
+ }
+@@ -349,17 +358,62 @@ void Menu::draw_keys(int window_width, int window_height, const Values &values,
+     c.text(text_x, y, s, kFixed, kDim);
+ }
+ 
++// Exit game? with No first: Enter / Cross on No (or Esc / Circle) goes back to the menu, on Yes the game ends (after a save in progress).
++void Menu::draw_confirm(int window_width, int window_height, Picture &out) {
++    static const std::string kTitleText = "Exit game?", kLines[2] = {"No, keep playing", "Yes, exit the game"},
++                             kHint = "Enter / Cross: OK     Esc / Circle: back";
++    const int pad = 8, bar_h = 14, bar_pad = 5;
++    const int chars = static_cast<int>(std::max(kHint.size(), kLines[1].size()));
++    const int units_w = 2 * pad + 2 * bar_pad + chars * 6;
++    const int units_h = pad + 8 + 12 + 2 * bar_h + 11 + 8 + pad;
++    const int s = std::clamp(std::min(window_height * 2 / 5 / units_h, window_width * 3 / 5 / units_w), 1, 6);
++    out.width = units_w * s;
++    out.height = units_h * s;
++    out.x = std::max(0, (window_width - out.width) / 2);
++    out.y = std::max(0, (window_height - out.height) / 2);
++    out.rgba.assign(static_cast<std::size_t>(out.width) * out.height, kPanel);
++    Canvas c{out};
++    const int frame = std::max(1, s / 2);
++    c.fill(0, 0, out.width, frame, kFrame);
++    c.fill(0, out.height - frame, out.width, frame, kFrame);
++    c.fill(0, 0, frame, out.height, kFrame);
++    c.fill(out.width - frame, 0, frame, out.height, kFrame);
++    int y = pad * s;
++    c.text((pad + bar_pad) * s, y, s, kTitleText, kTitle);
++    y += 8 * s + 6 * s;
++    c.fill(pad * s, y, out.width - 2 * pad * s, std::max(1, s / 2), kFrame);
++    y += 6 * s;
++    entry_x_ = out.x + pad * s;
++    entry_y_ = out.y + y;
++    entry_w_ = out.width - 2 * pad * s;
++    entry_h_ = bar_h * s;
++    for (int i = 0; i < 2; ++i) {
++        const bool lit = i == selected_;
++        if (lit) c.fill(pad * s, y, out.width - 2 * pad * s, bar_h * s, kBar);
++        c.text((pad + bar_pad) * s, y + 3 * s, s, kLines[i], lit ? kBarText : kText);
++        y += bar_h * s;
++    }
++    y += 5 * s;
++    c.fill(pad * s, y, out.width - 2 * pad * s, std::max(1, s / 2), kFrame);
++    y += 6 * s;
++    c.text((pad + bar_pad) * s, y, s, kHint, kDim);
++}
++
+ void Menu::draw(int window_width, int window_height, const Values &values, Picture &out) {
+     if (page_ == Page::keys) {
+         draw_keys(window_width, window_height, values, out);
+         return;
+     }
+-    static const std::string kTitleText = "Quick menu - the game waits", kHint = "Enter / Cross: OK     F1 / Esc / Circle: back",
++    if (page_ == Page::confirm) {
++        draw_confirm(window_width, window_height, out);
++        return;
++    }
++    static const std::string kTitleText = "Menu - the game waits", kHint = "Enter / Cross: OK     Esc / F1 / Circle: back",
+                              kLicense[] = {"Free software, GPL-3.0-or-later, no warranty", "Source: github.com/exoteric33/ps2-native-recomp"};
+     std::string lines[kEntries];
+     std::size_t chars = std::max({kTitleText.size(), kHint.size(), kLicense[0].size(), kLicense[1].size()});
+     for (int i = 0; i < kEntries; ++i) {
+-        lines[i] = entry_text(i, values, quit_armed_, usable(i));
++        lines[i] = entry_text(i, values, usable(i));
+         chars = std::max(chars, lines[i].size() + 5);  // room for the dim key at the right end
+     }
+     // everything in font pixels first; one font pixel is `s` window pixels, as big as fits in about 80 % of the window
+diff --git a/host/quickmenu.hpp b/host/quickmenu.hpp
+index 94c0441..c472c30 100644
+--- a/host/quickmenu.hpp
++++ b/host/quickmenu.hpp
+@@ -13,7 +13,7 @@
+ namespace quickmenu {
+ 
+ enum class Command {
+-    none, resume, save, load, look, renderer, scale, sharp_2d, overscan, widescreen, fullscreen, keys, quit,
++    none, resume, save, load, look, renderer, scale, sharp_2d, overscan, widescreen, fullscreen, keyboard_player, keys, quit,
+     change_keys,   // the main menu's entry that opens the keys page (the menu switches page by itself)
+     key_edit,      // keys page: the highlighted line waits for a key (capturing() is true from now on)
+     key_defaults   // keys page: put back the default keys (asked once, like Quit)
+@@ -32,6 +32,7 @@ struct Values {
+     bool widescreen = false;    // 16:9 picture (and the game's widescreen patch words, when the run has them)
+     bool widescreen_built = false;  // the 16:9 picture is built into the game (its patch): the row cannot switch it
+     bool fullscreen = false;
++    int keyboard_player = 1;    // which player the keyboard and mouse drive (1 or 2)
+     // the keys page: one row per button (label and its keys, in the order of keys.ini) and a message line (what the last change did)
+     struct KeyRow {
+         std::string label, keys;
+@@ -52,9 +53,9 @@ public:
+     void open();
+     void close() { open_ = false; }
+     void move(int delta);                      // up (-1) and down (+1), round at the ends
+-    Command choose();                          // Enter, Cross, a click: what the highlighted entry does (Quit asks once: the first time it only arms itself)
++    Command choose();                          // Enter, Cross, a click: what the highlighted entry does (Exit game first shows its No / Yes page)
+     Command side() const;                      // left and right: the entries that go through values (look, resolution), else none
+-    bool quit_armed() const { return quit_armed_; }
++    bool quit_armed() const { return page_ == Page::confirm; }  // the Exit game? No / Yes page is shown
+     bool select_at(int x, int y);
+     // --- the keys page (Change keys): the same panel, one line per button ---
+     bool on_keys_page() const { return page_ == Page::keys; }
+@@ -65,7 +66,7 @@ public:
+     bool capturing() const { return capturing_; }        // a line waits for the next key or mouse button
+     int key_row() const { return selected_; }            // the highlighted line (a button of the controller, in the order of keys.ini)
+     void stop_capture() { capturing_ = false; }
+-    bool back();                                         // from the keys page to the main page; false when already there              // the mouse: highlight the entry under the pointer (window pixels); false when none is
++    bool back();                                         // from the keys or Exit page to the main page; false when already there              // the mouse: highlight the entry under the pointer (window pixels); false when none is
+     void draw(int window_width, int window_height, const Values &values, Picture &out);
+     // A small panel with one line of text at the top of the window (for a few seconds after the menu is closed: "Saved", "Loaded")
+     static void draw_note(int window_width, int window_height, const std::string &text, Picture &out);
+@@ -75,8 +76,7 @@ private:
+     int selected_ = 0;
+     bool picture_entries_ = true, renderer_entry_ = false;
+     bool usable(int entry) const;
+-    bool quit_armed_ = false;  // Quit was chosen once; the next Enter ends the game, anything else takes it back
+-    enum class Page { main, keys } page_ = Page::main;
++    enum class Page { main, keys, confirm } page_ = Page::main;  // confirm: Exit game? No / Yes
+     int main_selected_ = 0;    // the main page's highlight while the keys page is shown
+     int key_rows_ = 0, top_ = 0;  // keys page: number of lines, first line shown
+     int keys_shown_ = 0;       // lines the last drawing showed
+@@ -85,6 +85,7 @@ private:
+     void fit();                // scrolls the keys page so that the highlighted line is shown
+     int count() const;         // lines that can be highlighted on the current page
+     void draw_keys(int window_width, int window_height, const Values &values, Picture &out);
++    void draw_confirm(int window_width, int window_height, Picture &out);
+     int rows_y_ = 0, footer_y_ = 0;
+     // where the last drawing put the entries, for the mouse
+     int entry_x_ = 0, entry_y_ = 0, entry_w_ = 0, entry_h_ = 0;
+diff --git a/host/window.cpp b/host/window.cpp
+index 58fe421..6c3d43b 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -142,7 +142,7 @@ void apply_video_options() {
+ std::string g_speed_title = "ps2-native-recomp";
+ std::string g_game_title;  // optional PS2_WINDOW_TITLE, supplied by the launcher
+ std::string g_notice_text;
+-const char *const kStartNotice = "F1 = menu";  // the title for the first 30 s
++const char *const kStartNotice = "Esc = menu";  // the title for the first 30 s
+ Uint32 g_notice_until = 0;
+ // A short tone mixed into the game's sound says that a key worked, which the title cannot do in full screen. 0 none, else the kind of
+ // the message (1 saved, 2 loaded, 3 report written, 4 trouble). PS2_NO_BEEP=1 turns it off.
+@@ -990,6 +990,7 @@ void menu_paint(bool show_again = true) {
+         v.widescreen = ps2::widescreen_wanted();
+         v.widescreen_built = ps2::g_options.widescreen_built;
+         v.fullscreen = SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN;
++        v.keyboard_player = keyboard_port() + 1;
+         if (g_menu.on_keys_page()) {
+             for (int a = 0; a < keymap::kChangeableCount; ++a) v.key_rows.push_back({keymap::action_label(a), keymap::keys_text(g_keys, a)});
+             v.key_note = g_key_note;
+@@ -1148,6 +1149,55 @@ bool capture_event(const SDL_Event &e) {
+     return true;
+ }
+ 
++// --- leaving the game (Exit game in the menu, the window's close button) ---
++//
++// The game never ends in the middle of a save: while the memory card has changes that are not written yet (the game is saving: it
++// writes a card in many small steps, and the file is written once it has been quiet for 50 frames), the game goes on with a note over
++// the picture, and ends once the save is done. A second close, or 20 seconds, ends it at once (the card file is copied to its backups
++// first when what the game has is not a whole card, host/../runtime/src/iop/sio2.cpp).
++bool g_exit_pending = false;
++Uint32 g_exit_since = 0;
++std::string g_exit_why;
++
++void finish_exit(const char *why) {
++    std::fprintf(stderr, "[menu] the game ends (%s): the memory card is written\n", why);
++    ps2::flush_memory_card();  // right away: a save made a moment ago must not wait for the emulation to wind down
++    ps2::halt(why);
++    close_menu(why);  // a game that waits for the menu must go on to see the halt
++}
++
++void request_exit(const char *why) {
++    if (g_exit_pending) {
++        g_exit_pending = false;
++        g_note_text.clear();
++        finish_exit("closed again while waiting for the save");
++        return;
++    }
++    if (!ps2::memory_card_unsaved()) {
++        finish_exit(why);
++        return;
++    }
++    g_exit_pending = true;
++    g_exit_since = SDL_GetTicks();
++    g_exit_why = why;
++    std::fprintf(stderr, "[menu] exit asked (%s) while the game is saving: the game goes on until the save is done\n", why);
++    close_menu("exit after the save");
++    g_note_text = "Saving to the memory card... the game closes when it is done";
++    g_note_until = SDL_GetTicks() + 60000;
++    menu_paint(false);
++}
++
++void check_exit() {
++    if (!g_exit_pending) return;
++    const bool saved = !ps2::memory_card_unsaved();
++    if (!saved && SDL_GetTicks() - g_exit_since < 20000) return;
++    g_exit_pending = false;
++    std::fprintf(stderr, "[menu] %s after %.1f s\n", saved ? "the save is done" : "the save did not end within 20 s, the game ends anyway",
++                 (SDL_GetTicks() - g_exit_since) / 1000.0);
++    g_note_text.clear();
++    finish_exit(g_exit_why.c_str());
++}
++
+ // what an entry does; step is -1 or 1 for left and right (Enter and a click go forward)
+ void menu_command(quickmenu::Command c, int step) {
+     using quickmenu::Command;
+@@ -1213,6 +1263,15 @@ void menu_command(quickmenu::Command c, int step) {
+         break;
+     }
+     case Command::fullscreen: toggle_fullscreen(); break;
++    case Command::keyboard_player: {
++        const int player = keyboard_port() == 0 ? 2 : 1;
++        g_keys.keyboard_player = player;
++        rewrite_keys_file([player](const std::string &t) { return keymap::with_keyboard_player(t, player); }, "keyboard player");
++        const bool locked = !ps2::os::env("PS2_KEYBOARD_PLAYER").empty();
++        set_notice("Keyboard player " + std::to_string(player) + (locked ? " (PS2_KEYBOARD_PLAYER still sets this run)" : ""));
++        std::fprintf(stderr, "[menu] keyboard player %d\n", player);
++        break;
++    }
+     case Command::change_keys: g_key_note.clear(); break;  // (the menu has switched to its keys page)
+     case Command::key_edit: g_key_note.clear(); break;     // (the highlighted line waits for a key now)
+     case Command::key_defaults: {
+@@ -1228,10 +1287,7 @@ void menu_command(quickmenu::Command c, int step) {
+         show_key_card("Keys in the quick menu");
+         break;
+     case Command::quit:
+-        std::fprintf(stderr, "[menu] Quit the game: the memory card is written, the game ends\n");
+-        ps2::flush_memory_card();  // right away, as when the window is closed
+-        ps2::halt("quit from the quick menu");
+-        close_menu("Quit the game");  // a game that waits for the menu must go on to see the halt
++        request_exit("Exit game in the menu");
+         return;
+     }
+     menu_paint();
+@@ -1291,7 +1347,7 @@ bool menu_event(const SDL_Event &e) {
+     case SDL_KEYDOWN: {
+         const SDL_Scancode k = e.key.keysym.scancode;
+         if (!e.key.repeat && is_menu_key(k)) {
+-            close_menu("its key");
++            back("its key");
+             return true;
+         }
+         switch (k) {
+@@ -1324,6 +1380,10 @@ bool menu_event(const SDL_Event &e) {
+     }
+     case SDL_KEYUP: return true;
+     case SDL_CONTROLLERBUTTONDOWN:
++        // Some adapters (an Xbox controller through an 8BitDo receiver) report one press of the Xbox button as Select + Start and Guide
++        // at once: the press that opened the menu must not close it again.
++        if ((e.cbutton.button == SDL_CONTROLLER_BUTTON_GUIDE || e.cbutton.button == SDL_CONTROLLER_BUTTON_START) && SDL_GetTicks() - g_menu_opened_ticks < 300)
++            return true;
+         switch (e.cbutton.button) {
+         case SDL_CONTROLLER_BUTTON_DPAD_UP: move(-1); break;
+         case SDL_CONTROLLER_BUTTON_DPAD_DOWN: move(1); break;
+@@ -1422,6 +1482,7 @@ struct EventTimer {
+ 
+ void poll() {
+     window_stage("window thread: starting a pass of poll()");
++    check_exit();
+     if (!g_script.empty()) play_pad_script();
+     ps2::quick_watchdog();
+     take_key_card_answer();
+@@ -1429,11 +1490,7 @@ void poll() {
+     while (timed_poll_event(e)) {
+         window_stage("handling a window event");
+         const EventTimer event_timer{e.type};
+-        if (e.type == SDL_QUIT) {
+-            ps2::flush_memory_card();  // right away: a save made a moment ago must not wait for the emulation to wind down
+-            ps2::halt("window closed");
+-            close_menu("the window was closed");  // a game that waits for the menu must go on to see the halt
+-        }
++        if (e.type == SDL_QUIT) request_exit("window closed");
+         if (menu_event(e)) continue;
+         if (e.type == SDL_KEYDOWN && e.key.keysym.scancode == SDL_SCANCODE_F11 && !e.key.repeat) toggle_fullscreen();
+         // F1 the quick menu (menu_event), F5 quick save, F8 quick load, F9 "something is wrong here" (the game's own buttons: keys.ini,
+diff --git a/runtime/include/ps2/system.hpp b/runtime/include/ps2/system.hpp
+index 19d9f5b..fa86240 100644
+--- a/runtime/include/ps2/system.hpp
++++ b/runtime/include/ps2/system.hpp
+@@ -211,6 +211,9 @@ void set_audio_sink(std::function<void(const std::int16_t *samples, std::size_t
+ // Writes the memory card file if the game changed the card since the last write; call it wherever the game can end. hurry: do not wait
+ // long for the card (Ctrl+C, a crash).
+ void flush_memory_card(bool hurry = false);
++// True while the game is in the middle of a save: it changed the card and has not yet been quiet for the 50 frames after which the
++// file is written. An exit that waits for this to be false never cuts a save in half.
++bool memory_card_unsaved();
+ // A copy of the memory card as the game sees it now (the file may be up to 50 frames behind). false when no card is in use. With
+ // wait false the card is given up after a moment if a card command holds it.
+ bool memory_card_image(std::vector<std::uint8_t> &out, bool wait);
+diff --git a/runtime/src/iop/sio2.cpp b/runtime/src/iop/sio2.cpp
+index 3c5b3f4..2d7d208 100644
+--- a/runtime/src/iop/sio2.cpp
++++ b/runtime/src/iop/sio2.cpp
+@@ -894,6 +894,11 @@ void flush_cards() {
+ 
+ // the end of the run (the window was closed, the frame limit was reached, the game stopped, Ctrl+C): the card file is written now
+ // if the card changed after the last write
++bool card_unsaved() {
++    const Card &c = g_card;
++    return c.present && c.dirty && !c.file.empty();
++}
++
+ void flush_cards_now(bool hurry) {
+     write_card(hurry);
+     Card &c = g_card;
+@@ -1054,6 +1059,8 @@ namespace ps2 {
+ // (after the emulation returns, when the window is closed, on Ctrl+C or a crash with hurry set) so that a save is never lost.
+ void flush_memory_card(bool hurry) { iop::sio2::flush_cards_now(hurry); }
+ 
++bool memory_card_unsaved() { return iop::sio2::card_unsaved(); }
++
+ bool memory_card_image(std::vector<std::uint8_t> &out, bool wait) { return iop::sio2::card_image(out, wait); }
+ 
+ // The crash path of the host (host/main.cpp declares it; see save_card_after_crash above for what it does and returns).
+diff --git a/runtime/src/iop/sio2.hpp b/runtime/src/iop/sio2.hpp
+index 2fb034d..874f14f 100644
+--- a/runtime/src/iop/sio2.hpp
++++ b/runtime/src/iop/sio2.hpp
+@@ -29,6 +29,7 @@ void set_connected(int pad, bool connected);
+ std::uint16_t rumble(int pad);
+ void flush_cards();
+ void flush_cards_now(bool hurry);
++bool card_unsaved();  // the game changed the card and the 50 quiet frames that end a save have not passed yet
+ bool card_image(std::vector<std::uint8_t> &out, bool wait);
+ // a card image (16384 pages of 528 bytes): what is wrong with it, empty when it is whole; the 16 spare bytes of a page's 512 data bytes
+ std::string card_problem(const std::uint8_t *data, std::size_t size);
+-- 
+2.54.0.windows.1
+

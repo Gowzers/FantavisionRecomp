@@ -288,3 +288,53 @@ not to the owner's liking. Keys can already be changed in the F1 quick menu or i
 
 Head start for milestone 7: the game sends rumble itself, the toolkit forwards it to
 the right player, and the owner felt it. Still to do there: an off switch.
+
+## Milestone 5: Escape menu (in progress)
+
+The toolkit's F1 quick menu already had Resume, quick save/load, picture settings,
+widescreen, full screen, change keys and Quit. Extended it rather than building a new one.
+
+Owner's choices (2026-12-21): Esc opens the menu (Start moves to Enter); the Xbox button
+opens the menu and pauses; keyboard defaults WASD + J K L I.
+
+Toolkit commit `133ff06` on branch `fantavision`, exported as
+`patches/ps2-native-recomp/0002-Escape-menu-Esc-opens-it-Exit-game-asks-No-Yes-and-w.patch`:
+
+- **Esc opens the menu** (`menu = Esc` in keys.ini); F1 still does. Inside the menu Esc
+  goes one page back, else closes it. Start is Enter / Keypad Enter. Window title hint
+  "Esc = menu".
+- **Exit game** (was "Quit the game") opens "Exit game?" with **No, keep playing** first
+  and **Yes, exit the game**.
+- **Exit never cuts a save.** Exit game and the window's X button check
+  `ps2::memory_card_unsaved()` (new; true while the game has changed the card and not yet
+  been quiet for the 50 frames after which the file is written). If a save is going on,
+  the game keeps running with the note "Saving to the memory card... the game closes when
+  it is done", and ends once the card is written. A second close, or 20 s, ends at once.
+- **Keyboard player: < 1 / 2 >** entry in the menu; writes `keyboard_player` to keys.ini.
+- **Xbox button flicker fixed:** a Guide or Start press within 300 ms of the menu opening
+  does not close it again.
+- **Default keys:** WASD left stick, arrows D-pad, K Cross, L Circle, J Square,
+  I Triangle (diamond like the controller), U/O L1/R1, Y/P L2/R2, Enter Start, Tab Select,
+  number pad 8/2/4/6 right stick. Mouse buttons kept as extras.
+
+The runtime is a separate library: after changing `runtime/`, rebuild it first with
+`ninja -C build/runtime-native-3389243178`, then `ninja -C build/native-fantavision ps2run`.
+
+Owner's `games/fantavision/keys.ini` had only the old default keys; it was kept as
+`keys.ini.old-defaults` and replaced with one written by the new build.
+
+### Automatic exit tests (2026-12-21)
+
+Scratch memory card, the toolkit's `PS2_TEST_CARD_DIRTY` switch to mark the card as
+changed at frame 400 (as if the game were saving), then a window close (WM_CLOSE, as the
+X button). Script: kept in the session scratchpad (`exit_test.ps1`).
+
+| Test | Result |
+|---|---|
+| Close right after the change | Waited 0.8 s for the card to settle, wrote it, ended |
+| Card never settles, close once | Ended after the 20 s limit, card written |
+| Card never settles, close twice | Ended at once on the second close |
+| Close with no save going on | Ended at once |
+
+Owner test still to do: the menu with keyboard and controller, Exit game No / Yes,
+keyboard player switch, Xbox button, new keys, and exiting during a real save.
