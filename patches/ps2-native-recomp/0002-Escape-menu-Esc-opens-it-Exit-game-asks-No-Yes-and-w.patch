@@ -1,8 +1,8 @@
-From 133ff06d3c0cfca6f6185bed3e8e9c911404d32c Mon Sep 17 00:00:00 2001
+From a4e1d24dba5067afb236f4037dfb27fc767bba02 Mon Sep 17 00:00:00 2001
 From: Gowzers <44707625+Gowzers@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 18:47:22 -0600
-Subject: [PATCH] Escape menu: Esc opens it, Exit game asks No/Yes and waits
- for a save
+Subject: [PATCH 2/7] Escape menu: Esc opens it, Exit game asks No/Yes and
+ waits for a save
 
 - Esc opens the menu (keys.ini 'menu'); Start moves to Enter. Inside the menu
   Esc goes one page back, else closes it.

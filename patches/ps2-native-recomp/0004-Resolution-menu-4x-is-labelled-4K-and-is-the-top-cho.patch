@@ -1,7 +1,7 @@
-From 5ea0c2f85b98bf1dde69ace73afda93075a16ee8 Mon Sep 17 00:00:00 2001
+From fc0e96fe7589782bc86901cb6edb7c11fd9622f9 Mon Sep 17 00:00:00 2001
 From: Gowzers <44707625+Gowzers@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 19:26:59 -0600
-Subject: [PATCH] Resolution menu: 4x is labelled 4K and is the top choice
+Subject: [PATCH 4/7] Resolution menu: 4x is labelled 4K and is the top choice
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---

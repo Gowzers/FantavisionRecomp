@@ -1,8 +1,8 @@
-From fb7c087ca1d881f9d3802acf07eb549c347406f8 Mon Sep 17 00:00:00 2001
+From 282dbbebfdc3c3a7044d11925c799e9aa3356910 Mon Sep 17 00:00:00 2001
 From: Gowzers <44707625+Gowzers@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 20:11:01 -0600
-Subject: [PATCH] Full screen is kept: keys.ini 'fullscreen', written by the
- menu and F11
+Subject: [PATCH 6/7] Full screen is kept: keys.ini 'fullscreen', written by
+ the menu and F11
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---

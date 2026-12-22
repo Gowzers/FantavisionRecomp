@@ -1,8 +1,8 @@
-From 5e47c8d30d2f1a90bd4a140493171df2d4c20ad6 Mon Sep 17 00:00:00 2001
+From a0f16febc8184050fdc6c173f412b76f5dceded9 Mon Sep 17 00:00:00 2001
 From: Gowzers <44707625+Gowzers@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 20:12:22 -0600
-Subject: [PATCH] keys.ini written before the first start: keep every setting
- line, not only the renderer
+Subject: [PATCH 7/7] keys.ini written before the first start: keep every
+ setting line, not only the renderer
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---

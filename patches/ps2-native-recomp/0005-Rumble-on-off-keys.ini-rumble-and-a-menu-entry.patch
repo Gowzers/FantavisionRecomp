@@ -1,7 +1,7 @@
-From b067244e44e7eacac5dfdd36b2e7ba3045024476 Mon Sep 17 00:00:00 2001
+From b03c6bb73e90fe5471c04295dcf673b65538547e Mon Sep 17 00:00:00 2001
 From: Gowzers <44707625+Gowzers@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 19:37:23 -0600
-Subject: [PATCH] Rumble on/off: keys.ini 'rumble' and a menu entry
+Subject: [PATCH 5/7] Rumble on/off: keys.ini 'rumble' and a menu entry
 
 rumble = on (default) or off in keys.ini; the quick menu's 'Rumble' entry
 switches it and writes the line. Off sends no rumble to the controllers

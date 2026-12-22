@@ -1,8 +1,8 @@
-From 4debd401f129d59092479bd14db49a506f0ebd9e Mon Sep 17 00:00:00 2001
+From 743dcf24aa92c0900875de311facbc27d9971636 Mon Sep 17 00:00:00 2001
 From: Gowzers <44707625+Gowzers@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 19:22:48 -0600
-Subject: [PATCH] Resolution: 3x (about 1440p) by default, honest menu labels,
- up to 4K
+Subject: [PATCH 3/7] Resolution: 3x (about 1440p) by default, honest menu
+ labels, up to 4K
 
 - With no 'scale' line in keys.ini the game starts at 3x (1344 lines).
 - The menu's labels name the screen each scale suits: 480p, 900p, 1440p,
