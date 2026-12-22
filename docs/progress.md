@@ -193,15 +193,20 @@ not mean to open it.
 
 How the toolkit decides (`host/window.cpp`, `menu_event`): it opens when SDL reports
 Start pressed while Back is held (or the reverse), or a Guide press. Here SDL reported
-Back + Start, then Guide, all at once. Likely cause: the 8BitDo receiver is detected as
-a "generic" controller, so SDL may map its buttons wrongly. Pressing Home (or a similar
-button) may then send Back + Start + Guide together. Not confirmed yet.
+Back + Start, then Guide, all at once.
 
-To look into in milestone 5 (Escape menu), where this menu gets extended anyway:
-- Ask which 8BitDo controller it is, and whether Home was pressed.
-- Run with `PS2_PAD_LOG=1` and press each button once to see what SDL reports.
-- Possible fixes: a proper SDL mapping for this controller, or require Select to be held
-  for a moment before Start opens the menu.
+**Cause (confirmed by the owner):** the controller is an **Xbox One controller connected
+through an 8BitDo USB wireless adapter** (SDL sees "8BitDo Receiver", generic mapping).
+The owner held the Xbox (Home) button to turn the controller off. The adapter reported
+that press as Back + Start + Guide at once, which opened and closed the menu.
+
+Effect: harmless (the menu opened and closed in the same instant), but players will
+do the same. To look into in milestone 5 (Escape menu):
+- Run with `PS2_PAD_LOG=1` and press each button once, including Xbox/Home, to see what
+  SDL reports.
+- Possible fixes: ignore Back + Start when it arrives together with Guide, or require
+  Select to be held for a moment before Start opens the menu.
+- Turning the controller off is also a disconnect mid-game: covered by milestone 4.
 
 ### Result (2026-12-21): done, by the owner's decision
 
