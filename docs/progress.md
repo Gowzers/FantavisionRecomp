@@ -646,3 +646,12 @@ exit 3; `--prepare` with no `--disc`: the same, exit 3.
   RECOMPLAUNCHER_DATA: tested, `--prepare` said "Already built" against the data-test
   folder and the start command played from it. Still to do: check the file with
   RecompLauncher's Developer tab (Settings > Developers > Add a build).
+
+Owner test in RecompLauncher (2026-12-21), the v0.1.0 release folder added as a local
+build: the Developer tab said "Works, with 2 things worth a look" (the card and keys.ini
+not there yet), no red lines. Easy Setup with the ISO copy: "Matches the verified USA
+(SCUS-97105) disc" (size + CRC32 from our manifest), our step texts shown with a time
+estimate; the prepare step downloaded the 6 tools (each checksum ok), set up and built in
+2 m 44 s (21:25:11 to 21:27:55). Play started the game, the owner saved to the card;
+Check Again: "Everything checks out". **Passed.**
+Zip: `dist/FantavisionRecomp-v0.1.0-Windows-x64.zip`, 4.7 MB, manifest at the top.
