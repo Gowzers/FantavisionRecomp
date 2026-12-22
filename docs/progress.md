@@ -214,7 +214,7 @@ The owner decided a run to a game over (stage 3 or 4) is enough for now. Audio, 
 controller and saving all work. **Not yet tested:** the later stages, the ending (films,
 staff roll) and the other single-player modes. Test them before the release.
 
-## Milestone 4: Two players (in progress)
+## Milestone 4: Two players (done 2026-12-21)
 
 ### Test with two controllers (2026-12-21)
 
@@ -274,4 +274,17 @@ The owner chose a setting (not automatic). Toolkit branch `fantavision` in
   pad; without it, player 1 as before.
 - `scripts/play-keyboard-p2.cmd`: one run with the keyboard as player 2 and pad logging.
 
-Owner test still to do: keyboard as player 2 against a controller, and rumble.
+Owner test (2026-12-21, `work/logs/play-2026-12-21_1836.log`): passed. Controller (8BitDo
+adapter) in port 1, keyboard as player 2: each drove its own player. Rumble felt on the
+controller; all 53 rumble commands went to port 1. Owner is happy with the setting.
+
+### Result (2026-12-21): done
+
+Two controllers, unplug and reconnect, and keyboard against a controller all work.
+
+Later (owner's wish): different default keyboard buttons. Space / E / Q / F / Shift are
+not to the owner's liking. Keys can already be changed in the F1 quick menu or in
+`keys.ini`; choosing better defaults for Fantavision fits milestone 5 or the launcher.
+
+Head start for milestone 7: the game sends rumble itself, the toolkit forwards it to
+the right player, and the owner felt it. Still to do there: an off switch.
