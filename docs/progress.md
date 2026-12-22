@@ -432,3 +432,20 @@ Part of the softness is the game's own art (glows, low-resolution textures).
 Changes for the owner to try: `scale = 4` added to `games/fantavision-wide/keys.ini`;
 `scripts/play-wide.cmd` now starts with `--fullscreen`. Renderer and resolution can be
 switched live in the menu.
+
+### Resolution default (2026-12-21)
+
+Owner tried 1x to 4x live with the classic renderer: 3x and 4x "looked great" (the menu
+called them 1080p and 4K). Owner's request: default to 1440p, keep the menu option up to 4K.
+
+The menu's old labels were off (3x is 1344 lines, not 1080p; 4x is 1792, not 4K). Toolkit
+commit on branch `fantavision`, patch `0003-Resolution-3x-...`:
+
+- No `scale` line in keys.ini: start at **3x** (about 1440p). Smoke test with a fresh
+  folder: `[video] resolution 3x (the default; no scale line in ...)`.
+- Menu labels: 1x 480p, 2x 900p, 3x 1440p, 4x 1800p, 5x 4K.
+- Menu stops at 5x (4K). The classic renderer stops at 4x, so 4K needs the new (PCSX2)
+  renderer.
+
+Open: should the widescreen build become the main build (and the 4:3 one go)? Full screen
+at start: done in `play-wide.cmd` for now; a launcher setting later.

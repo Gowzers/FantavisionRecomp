@@ -1,0 +1,90 @@
+From 4debd401f129d59092479bd14db49a506f0ebd9e Mon Sep 17 00:00:00 2001
+From: Gowzers <44707625+Gowzers@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 19:22:48 -0600
+Subject: [PATCH] Resolution: 3x (about 1440p) by default, honest menu labels,
+ up to 4K
+
+- With no 'scale' line in keys.ini the game starts at 3x (1344 lines).
+- The menu's labels name the screen each scale suits: 480p, 900p, 1440p,
+  1800p, 4K (they said 1080p for 3x and 4K for 4x).
+- The menu stops at 5x (4K); the classic painter still stops at 4x.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ host/keymap.cpp    |  2 +-
+ host/quickmenu.cpp |  5 +++--
+ host/window.cpp    | 18 ++++++++++++------
+ 3 files changed, 16 insertions(+), 9 deletions(-)
+
+diff --git a/host/keymap.cpp b/host/keymap.cpp
+index 05668ae..fd0e841 100644
+--- a/host/keymap.cpp
++++ b/host/keymap.cpp
+@@ -420,7 +420,7 @@ std::string default_file_text() {
+         "look = " + std::string(look_word(kDefaultLook)) + "\n"
+         "\n# The inner resolution: 1, 2, 3 or 4 times the console's (sharper, and more work for the graphics chip), up to 8 with the pcsx2\n"
+         "# renderer. Used when the game starts; the quick menu (F1) writes it here. PS2_SCALE, when it is set, wins over this line.\n"
+-        "# scale = 1\n"
++        "# scale = 3\n"
+         "\n# Who draws the picture: classic (our own, the default) or pcsx2 (PCSX2's, in programs built with it). Used when the game starts;\n"
+         "# the quick menu (F1) changes it while the game runs and writes it here. PS2_GS, when it is set, wins over this line.\n"
+         "# renderer = classic\n"
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+index 981229d..184d731 100644
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -155,9 +155,10 @@ std::string entry_text(int i, const Values &v, bool usable) {
+     case Command::load: return "Quick load";
+     case Command::look: return "Picture look:  < " + v.look + " >";
+     case Command::scale: {
+-        static const char *const kSize[] = {" (480p)", " (720p)", " (1080p)", " (4K)"};
++        // the lines the game is drawn with (448 a time) by the screen they suit: 3x is 1344 lines, 5x 2240
++        static const char *const kSize[] = {" (480p)", " (900p)", " (1440p)", " (1800p)", " (4K)"};
+         const int n = std::max(v.scale_next, 1);
+-        return "Resolution:  < " + std::to_string(n) + "x" + (n <= 4 ? kSize[n - 1] : "") + " >";
++        return "Resolution:  < " + std::to_string(n) + "x" + (n <= 5 ? kSize[n - 1] : "") + " >";
+     }
+     case Command::sharp_2d: {
+         static const char *const kNames[] = {"soft", "sharp", "sharpest"};
+diff --git a/host/window.cpp b/host/window.cpp
+index 6c3d43b..b99f95f 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -940,9 +940,12 @@ void window_pixels(int &w, int &h) {
+ }
+ 
+ // How far the menu's resolution goes: the painter's memory for more than 4x would be too large, PCSX2's renderer takes 8.
++// The menu goes up to 4K (5x, 2240 lines) at most: beyond that a 16:9 screen shows no more detail. The classic painter stops at 4x.
++constexpr int kDefaultScale = 3;  // about 1440p (1344 lines)
++constexpr int kMenuMaxScale = 5;
+ int max_scale() {
+     const ps2::gs::Backend *b = ps2::gs::backend_on() ? ps2::gs::g_backend.load() : nullptr;
+-    return b ? static_cast<int>(b->max_scale) : 4;
++    return std::min(b ? static_cast<int>(b->max_scale) : 4, kMenuMaxScale);
+ }
+ 
+ // The resolution of now into keys.ini for the next start.
+@@ -2061,12 +2064,15 @@ bool open_window(bool fullscreen) {
+         ps2::g_options.widescreen = g_keys.widescreen != 0;
+         std::fprintf(stderr, "[video] widescreen %s from %s\n", g_keys.widescreen ? "on" : "off", g_keys_path.c_str());
+     }
+-    // The inner resolution: PS2_SCALE when it is set, else the 'scale' line of keys.ini (the quick menu writes it), else 1. It is read
+-    // when the graphics start (run_window, after this), so setting it here is in time.
++    // The inner resolution: PS2_SCALE when it is set, else the 'scale' line of keys.ini (the quick menu writes it), else
++    // kDefaultScale (Fantavision: 3x, about 1440p). It is read when the graphics start (run_window, after this), so setting it here
++    // is in time.
+     g_scale_locked = !ps2::os::env("PS2_SCALE").empty();
+-    if (!g_scale_locked && g_keys.scale >= 1) {
+-        ps2::os::set_env("PS2_SCALE", std::to_string(g_keys.scale));
+-        std::fprintf(stderr, "[video] resolution %dx from %s (scale = %d)\n", g_keys.scale, g_keys_path.c_str(), g_keys.scale);
++    if (!g_scale_locked) {
++        const int scale = g_keys.scale >= 1 ? g_keys.scale : kDefaultScale;
++        ps2::os::set_env("PS2_SCALE", std::to_string(scale));
++        if (g_keys.scale >= 1) std::fprintf(stderr, "[video] resolution %dx from %s (scale = %d)\n", scale, g_keys_path.c_str(), scale);
++        else std::fprintf(stderr, "[video] resolution %dx (the default; no scale line in %s)\n", scale, g_keys_path.c_str());
+     }
+     // Who draws, the same way: PS2_GS when it is set, else the 'renderer' line of keys.ini, else the painter.
+     g_renderer_locked = !ps2::os::env("PS2_GS").empty();
+-- 
+2.54.0.windows.1
+
