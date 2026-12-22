@@ -504,3 +504,32 @@ Exit code 4 in both: the replay was stopped at 2,700 of 5,305 frames (expected).
 Owner test (2026-12-21, `work/logs/play-2026-12-21_1938.log`, `_1939.log`): passed. Rumble
 off: no rumble; on: rumble again; the choice was still there after a restart
 (`rumble = on` in keys.ini).
+
+## Milestone 8: Launcher (in progress)
+
+### Decisions (2026-12-21)
+
+- Owner: the widescreen setting should switch instantly if possible (else rebuild on
+  change). Controller assignment: only "Keyboard player 1 / 2" (already in the Esc menu).
+- Release plan: ship our launcher, our scripts and the toolkit **source** at our pinned
+  commit with our patches applied (4.4 MB zipped; GPL source included that way). The
+  player's PC downloads the build tools (about 312 MB, SHA-256 checked by the toolkit's
+  `portable.ps1`) on the first build.
+
+### Instant widescreen switch
+
+The toolkit can translate one instruction both ways and pick at run time by a halfword in
+RAM (`toggles.txt`, `eerecomp --toggles`, made by `pnach.py` from conditional pnach lines).
+Our own `patches/fantavision-widescreen.pnach` makes the X-Fov word conditional on the
+halfword at `0x000FF000`; `patches/fantavision-widescreen-switch.txt` makes the runtime's
+widescreen switch write 1 there when 16:9 is on, 0 when off (`--widescreen-patches`).
+
+Choosing the address: in the explore RAM dumps only two 4K pages below `0x100000` (where
+the program loads) are non-zero (`0x00000`, `0x7F000`). Replaying the owner's 19-minute
+session to a game over with `PS2_TRACK=80000,80000` logged no write in `0x80000-0xFFFFF`
+(the replay matched the recording to the end; the same tracker on `0x7F000` logged 729
+changes in 600 frames, so it works).
+
+Dry run: `pnach.py apply` prints "toggled 00191C20: 3C0143F0 while the variable at
+000FF000 is 1, otherwise 3C014420"; the program file keeps the game's own word.
+Test build `fantavision-switch` (log `work/logs/port-switch-2026-12-21.log`).
