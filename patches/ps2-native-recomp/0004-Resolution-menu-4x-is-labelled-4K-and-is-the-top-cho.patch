@@ -1,0 +1,48 @@
+From 5ea0c2f85b98bf1dde69ace73afda93075a16ee8 Mon Sep 17 00:00:00 2001
+From: Gowzers <44707625+Gowzers@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 19:26:59 -0600
+Subject: [PATCH] Resolution menu: 4x is labelled 4K and is the top choice
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ host/quickmenu.cpp | 6 +++---
+ host/window.cpp    | 4 ++--
+ 2 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/host/quickmenu.cpp b/host/quickmenu.cpp
+index 184d731..dc34d0e 100644
+--- a/host/quickmenu.cpp
++++ b/host/quickmenu.cpp
+@@ -155,10 +155,10 @@ std::string entry_text(int i, const Values &v, bool usable) {
+     case Command::load: return "Quick load";
+     case Command::look: return "Picture look:  < " + v.look + " >";
+     case Command::scale: {
+-        // the lines the game is drawn with (448 a time) by the screen they suit: 3x is 1344 lines, 5x 2240
+-        static const char *const kSize[] = {" (480p)", " (900p)", " (1440p)", " (1800p)", " (4K)"};
++        // the screen each scale suits (448 lines a time: 3x is 1344, 4x 1792); the owner's choice: 4x is offered as 4K
++        static const char *const kSize[] = {" (480p)", " (900p)", " (1440p)", " (4K)"};
+         const int n = std::max(v.scale_next, 1);
+-        return "Resolution:  < " + std::to_string(n) + "x" + (n <= 5 ? kSize[n - 1] : "") + " >";
++        return "Resolution:  < " + std::to_string(n) + "x" + (n <= 4 ? kSize[n - 1] : "") + " >";
+     }
+     case Command::sharp_2d: {
+         static const char *const kNames[] = {"soft", "sharp", "sharpest"};
+diff --git a/host/window.cpp b/host/window.cpp
+index b99f95f..30e0fa2 100644
+--- a/host/window.cpp
++++ b/host/window.cpp
+@@ -940,9 +940,9 @@ void window_pixels(int &w, int &h) {
+ }
+ 
+ // How far the menu's resolution goes: the painter's memory for more than 4x would be too large, PCSX2's renderer takes 8.
+-// The menu goes up to 4K (5x, 2240 lines) at most: beyond that a 16:9 screen shows no more detail. The classic painter stops at 4x.
++// The menu goes up to 4x, which it calls 4K (1792 lines), with either renderer (the classic painter stops there anyway).
+ constexpr int kDefaultScale = 3;  // about 1440p (1344 lines)
+-constexpr int kMenuMaxScale = 5;
++constexpr int kMenuMaxScale = 4;
+ int max_scale() {
+     const ps2::gs::Backend *b = ps2::gs::backend_on() ? ps2::gs::g_backend.load() : nullptr;
+     return std::min(b ? static_cast<int>(b->max_scale) : 4, kMenuMaxScale);
+-- 
+2.54.0.windows.1
+

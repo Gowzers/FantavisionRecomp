@@ -357,7 +357,7 @@ Note: `write_card` clears `dirty` before the file is written, so "the save is do
 logged a moment before "card file written". Safe: the write runs on the emulation thread,
 which finishes its frame before the halt ends the run (the log shows the write completing).
 
-## Milestone 6: Widescreen (in progress)
+## Milestone 6: Widescreen (done 2026-12-21)
 
 ### The PCSX2 patch (2026-12-21)
 
@@ -449,3 +449,31 @@ commit on branch `fantavision`, patch `0003-Resolution-3x-...`:
 
 Open: should the widescreen build become the main build (and the 4:3 one go)? Full screen
 at start: done in `play-wide.cmd` for now; a launcher setting later.
+
+### Result (2026-12-21): done
+
+- Owner: two-player versus in widescreen looks good. Owner is happy with widescreen and
+  made it the default.
+- Owner's choice: the menu calls 4x "4K" (it is 1792 lines, not 2160), so players are not
+  confused. The menu now ends at 4x for both renderers (patch `0004-Resolution-menu-4x-is-
+  labelled-4K...`). Labels: 1x 480p, 2x 900p, 3x 1440p (default), 4x 4K.
+- **The widescreen build is now the main build.** `scripts/play-dev.cmd` starts
+  `fantavision-wide` in full screen (and so do `play-padtest.cmd` and
+  `play-keyboard-p2.cmd`, which call it). The 4:3 build stays for comparison:
+  `scripts/play-4x3.cmd`. Saves and keys of the main build:
+  `tools/ps2-native-recomp/games/fantavision-wide/` (its memory card was copied from the
+  4:3 build after the owner's last 4:3 session, so no saves were left behind).
+- Rebuilding the main build from scratch:
+
+```bash
+bash scripts/port.sh fantavision-wide games/fantavision/disc.iso --native-only \
+  --pnach /p/fantavision/work/pnach/SCUS-97105_40372109.pnach --pnach-section "Widescreen 16:9"
+```
+
+  (from the toolkit folder, `tools/portable` first on PATH; the toolkit branch
+  `fantavision` with patches 0001 to 0004 checked out).
+
+Not done, by the owner's choice: keeping 2D unstretched at 16:9. Widescreen is built in, so
+the menu's widescreen switch is off in this build; a run-time switch (for the launcher's
+widescreen setting) would need a toggle. Full screen at start comes from `--fullscreen` in
+the play script for now; a launcher setting later.
