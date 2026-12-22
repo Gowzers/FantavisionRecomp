@@ -213,3 +213,39 @@ do the same. To look into in milestone 5 (Escape menu):
 The owner decided a run to a game over (stage 3 or 4) is enough for now. Audio, video,
 controller and saving all work. **Not yet tested:** the later stages, the ending (films,
 staff roll) and the other single-player modes. Test them before the release.
+
+## Milestone 4: Two players (in progress)
+
+### Test with two controllers (2026-12-21)
+
+Run with `scripts/play-padtest.cmd` (`PS2_PAD_LOG=1`). Log:
+`work/logs/play-2026-12-21_1818.log`, 5,305 frames.
+
+Controllers: a wired Xbox One controller (USB-C) took **port 1**; the wireless one via
+the 8BitDo adapter took **port 2**. Both were connected before the game started, so
+Windows chose the order (the toolkit gives each new controller the first free port).
+
+| Check | Result |
+|---|---|
+| Versus with two controllers | Works (owner) |
+| Unplug and replug player 1 (USB) | Came back as player 1 (owner + log) |
+| Turn off and on player 2 (wireless) | Came back as player 2 (owner + log) |
+| Keyboard with player 2's controller off | Keyboard drove **player 1**, together with player 1's controller |
+| Keyboard with player 1's controller off | Keyboard drove player 1; player 2's controller stayed player 2 |
+
+The log agrees: every unplug freed the right port, and every reconnect took the same
+port back.
+
+Notes:
+
+- The Xbox button opened the quick menu cleanly this time ("Guide button" only), and the
+  game waited while it was open. The 24 s of "silence" in the audio summary is the game
+  paused in that menu, not a fault.
+- **Keyboard + one controller is not two players yet.** The toolkit drives port 1 with
+  the keyboard *and* the first controller (`host/window.cpp`, comment above line 95).
+  It only works as two players when the controller happens to be in port 2. Needs a
+  change in the toolkit (a patch in `patches/`, GPL like the toolkit). This also feeds
+  the launcher's "controller assignment" setting (milestone 8).
+- **The game sends rumble commands itself** (milestone 7's first question): 218 rumble
+  commands in the log, 183 to port 1 and 35 to port 2, so each goes to the right player.
+  The toolkit already forwards them to SDL (`host/window.cpp`, `rumble()`).
