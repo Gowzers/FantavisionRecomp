@@ -167,7 +167,7 @@ From the logs:
 
 **Decision point: passed.** It reaches gameplay. Go on to milestone 3.
 
-## Milestone 3: Playable (in progress)
+## Milestone 3: Playable (done 2026-12-21)
 
 PCSX2 comparison: the owner chose (2026-12-21) to skip it unless something looks off.
 
@@ -182,9 +182,29 @@ controller in port 1. Owner played until a game over. Stage reached: not recorde
 - Memory card: 2,526 page writes, no errors. The toolkit backed up the card first
   (`fantavision.backups/`).
 - No F9 marks.
-- The toolkit's quick menu opened once (Select + Start) at frame 67,697 and closed at
-  once. Check whether that was on purpose: if the game itself uses Select + Start, the
-  shortcut would clash.
+- Reached stage 3 or 4 before the game over.
 
-Still to check for this milestone: the rest of the stages and the ending (staff roll,
-films), and the other modes.
+### Open issue: quick menu opened by itself
+
+At frame 67,697 (about 15 s before the window was closed) the toolkit's quick menu
+opened, logged as "Select + Start on the controller", and closed in the same instant,
+logged as "the Guide button". The owner did not press Select and Start together and did
+not mean to open it.
+
+How the toolkit decides (`host/window.cpp`, `menu_event`): it opens when SDL reports
+Start pressed while Back is held (or the reverse), or a Guide press. Here SDL reported
+Back + Start, then Guide, all at once. Likely cause: the 8BitDo receiver is detected as
+a "generic" controller, so SDL may map its buttons wrongly. Pressing Home (or a similar
+button) may then send Back + Start + Guide together. Not confirmed yet.
+
+To look into in milestone 5 (Escape menu), where this menu gets extended anyway:
+- Ask which 8BitDo controller it is, and whether Home was pressed.
+- Run with `PS2_PAD_LOG=1` and press each button once to see what SDL reports.
+- Possible fixes: a proper SDL mapping for this controller, or require Select to be held
+  for a moment before Start opens the menu.
+
+### Result (2026-12-21): done, by the owner's decision
+
+The owner decided a run to a game over (stage 3 or 4) is enough for now. Audio, video,
+controller and saving all work. **Not yet tested:** the later stages, the ending (films,
+staff roll) and the other single-player modes. Test them before the release.
