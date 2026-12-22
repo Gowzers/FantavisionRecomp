@@ -505,7 +505,7 @@ Owner test (2026-12-21, `work/logs/play-2026-12-21_1938.log`, `_1939.log`): pass
 off: no rumble; on: rumble again; the choice was still there after a restart
 (`rumble = on` in keys.ini).
 
-## Milestone 8: Launcher (in progress)
+## Milestone 8: Launcher (done)
 
 ### Decisions (2026-12-21)
 
@@ -612,3 +612,19 @@ the good ISO "Found: Fantavision (USA)... a good copy"; settings set in the wind
 (widescreen off, 4x, keyboard player 2) showed in the game and its Esc menu; changes
 made in the Esc menu (widescreen on, full screen off) were used at the next start
 (straight into the game, in a window) and shown in the window afterwards.
+
+Fresh test (owner OK'd the download): a new release folder with no build tools and no
+third_party libraries, `Fantavision.exe --prepare --disc=<iso>`: portable.ps1 fetched the
+6 tools (each "checksum ok"), setup.sh fetched wgpu-native, SDL2 and DXC and built the
+translator, port.sh built the game. Exit 0 in 4.5 minutes (this PC's compile cache may
+have helped), 194 progress lines, never backwards. A play run afterwards: exit 0.
+
+`--data` test: `--prepare --data=work/data-test` from the already-built test release
+copied the toolkit (737 files from FILES.txt) into `<data>/toolkit`, built there (exit 0),
+`saves/`, `logs/` and `launcher-state.txt` went to the data folder; the release folder's
+own `saves/keys.ini` was not touched. Again: "Already built"; a play run: exit 0.
+Wrong file in `--prepare` (europe.iso, with `--force`): `wrong-input game <reason>` last,
+exit 3; `--prepare` with no `--disc`: the same, exit 3.
+
+**Milestone 8 done** (2026-12-21): fresh folder without tools, each kind of wrong file,
+`--prepare`, `--data`, and the owner's window test all passed.
