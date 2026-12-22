@@ -399,3 +399,36 @@ frames: the 3D city shows more (buildings narrower, as intended), while the 2D t
 ranking lists, frame and logo are drawn at the same pixels. Shown at 16:9 the 3D is right
 and **the 2D is stretched 4/3 wide**. Needs fixing for the milestone, unless the owner
 accepts it.
+
+### Owner's look at the widescreen build (2026-12-21)
+
+Log: `work/logs/play-wide-2026-12-21_1901.log` (about 11 minutes).
+
+- 3D looks fine at 16:9. **The owner finds the stretched 2D (text, menus) OK** and the
+  4:3 films did not look stretched. So the PCSX2 patch alone is accepted for now; a 2D fix
+  is not needed.
+- Exit during a save worked again ("save is done after 0.7 s").
+- Owner wants: **start in full screen**, and **a clearer, cleaner picture** (soft overall,
+  more noticeable in full screen).
+
+Cause of the softness: the game draws at the PS2's 640x448 (scale 1), enlarged more than
+3x to the owner's 2560x1440 screen. GPU: RTX 4070, Direct3D 12.
+
+Headless speed test, widescreen build, 1,800 frames (30 s of game time), no window:
+
+| Renderer | Scale | Time |
+|---|---|---|
+| classic | 1x | 5.4 s |
+| classic | 3x | 8.9 s |
+| classic | 4x | 11.2 s |
+| pcsx2 | 3x | 6.2 s |
+| pcsx2 | 4x | 5.2 s |
+| pcsx2 | 6x | 5.2 s |
+
+All far faster than real time. Frame comparison at 4x (title screen): both renderers very
+close; classic shows faint blocky squares in the left background that pcsx2 does not.
+Part of the softness is the game's own art (glows, low-resolution textures).
+
+Changes for the owner to try: `scale = 4` added to `games/fantavision-wide/keys.ini`;
+`scripts/play-wide.cmd` now starts with `--fullscreen`. Renderer and resolution can be
+switched live in the menu.
