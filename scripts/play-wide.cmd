@@ -17,6 +17,6 @@ set "LOG=%ROOT%\work\logs\play-wide-%STAMP%.log"
 echo Starting Fantavision (widescreen test). Close the game window or use Esc - Exit game to stop.
 echo Log: %LOG%
 cd /d "%TK%"
-"build\native-fantavision-wide\ps2run.exe" %G%\patched\SCUS_971.05 --disc %G%\disc.iso --window --widescreen --game-dir %G% --memcard %G%\fantavision-wide.ps2 > "%LOG%" 2>&1
+"build\native-fantavision-wide\ps2run.exe" %G%\patched\SCUS_971.05 --disc %G%\disc.iso --window --widescreen --game-dir %G% --memcard %G%\fantavision-wide.ps2 --patches %G%\patches.txt > "%LOG%" 2>&1
 echo Game closed (exit code %ERRORLEVEL%).
 pause
