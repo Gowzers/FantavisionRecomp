@@ -533,3 +533,20 @@ changes in 600 frames, so it works).
 Dry run: `pnach.py apply` prints "toggled 00191C20: 3C0143F0 while the variable at
 000FF000 is 1, otherwise 3C014420"; the program file keeps the game's own word.
 Test build `fantavision-switch` (log `work/logs/port-switch-2026-12-21.log`).
+
+Build: `port.sh fantavision-switch ... --pnach patches/fantavision-widescreen.pnach
+--pnach-section "Widescreen 16:9 (switchable)"`, exit 0, "1 of them switched at run time".
+Run with `--widescreen-patches patches/fantavision-widescreen-switch.txt` and **no**
+`--patches` (else the runtime treats 16:9 as built in and greys out the menu switch).
+
+Checks (headless, `--window`, virtual pad script, 3000 frames, a picture every 60 frames):
+- switch build in 16:9 vs the built-in-16:9 build (`fantavision-wide`): all 50 pictures equal.
+- switch build in 4:3 vs the original 4:3 build (`fantavision`): all 50 pictures equal.
+- 16:9 vs 4:3 on the switch build: equal on 2D screens, different from frame 840 (3D).
+- Note: a replay recorded in 4:3 reports DIFFERENT at frame 15 when played in 16:9; the
+  replay checkpoints hash RAM, and the switch halfword is in RAM. Expected.
+
+Owner test (2026-12-21): starts full screen in 16:9; Esc menu Widescreen switches 4:3/16:9
+live; the choice is kept after exit and restart. **Passed.** The switch build is now the
+main build (`scripts/play-dev.cmd`, folder `games/fantavision-switch`); `fantavision-wide`
+stays as a backup.
